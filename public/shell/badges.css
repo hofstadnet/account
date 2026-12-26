@@ -1,0 +1,6 @@
+/* Nivåmerkene (badges.js). Fargene er like i lys og mørk visning. */
+.hn-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:99px;font-size:13px;font-weight:700;line-height:1.2;vertical-align:middle;white-space:nowrap}
+.hn-badge svg{width:22px;height:22px;flex:none}
+.hn-badge-lg{font-size:16px;padding:5px 16px 5px 5px}.hn-badge-lg svg{width:34px;height:34px}
+.hn-badge-basic{background:#1E2D38;color:#C2D0D8}.hn-badge-premium{background:#0F3340;color:#7FE0E8}
+.hn-badge-vip{background:#3A2A0E;color:#F7C66B}.hn-badge-admin{background:#C8F238;color:#12354A}

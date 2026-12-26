@@ -1,0 +1,121 @@
+// Konto: nivåer, unntak, tilgang per side, tokener og admin. Oppdiktede adresser på example.invalid.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fakeD1 } from '../support/d1.mjs';
+import { effective, accessFor, emailHash } from '../../src/access.js';
+import { checkToken } from '../../src/tokens.js';
+import { handle } from '../../src/http.js';
+
+const OWNER = 'eier@example.invalid';
+const env = () => ({ ACCOUNT_DB: fakeD1(), OWNER_EMAIL: OWNER, OWNER_NAME: 'Eier' });
+const req = (path, { method = 'GET', body, origin = 'https://flights.example.invalid' } = {}) => new Request(origin + path, {
+  method, body: body === undefined ? undefined : JSON.stringify(body),
+  headers: body === undefined ? { 'Sec-Fetch-Site': 'same-origin' } : { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin', Origin: origin },
+});
+const call = async (e, email, path, opts = {}) => { const r = await handle(req(path, opts), e, { email, site: opts.site || 'flylogg' }); return { status: r.status, body: await r.json() }; };
+
+test('nivået gir rettigheter, unntak legger til og tar bort', () => {
+  const vip = { id: 'vip', rights: ['api', 'private', 'webcam'] };
+  const e = effective(vip, ['vaeret'], [{ rkey: 'station:10042', allow: 0 }, { rkey: 'webcam', allow: 0 }]);
+  assert.deepEqual(e.rights, ['api', 'private']);
+  assert.deepEqual(e.deny, ['station:10042', 'webcam']);
+  assert.deepEqual(e.sites, ['vaeret']);
+  const basic = effective({ id: 'basic', rights: [] }, ['flylogg', 'ukjent'], [{ rkey: 'station:7', allow: 1 }]);
+  assert.deepEqual(basic.rights, ['station:7']);
+  assert.deepEqual(basic.sites, ['flylogg']);
+  const admin = effective({ id: 'admin', rights: ['*'] }, []);
+  assert.equal(admin.admin, true);
+  assert.deepEqual(admin.sites, ['flylogg', 'status', 'vaeret'].sort((a, b) => ['flylogg', 'vaeret', 'status'].indexOf(a) - ['flylogg', 'vaeret', 'status'].indexOf(b)));
+  assert.ok(admin.rights.includes('private'));
+});
+
+test('eieren er alltid Admin, andre trenger rad og kryss', async () => {
+  const e = env();
+  const o = await accessFor(e, OWNER, 'status');
+  assert.equal(o.allowed, true); assert.equal(o.admin, true); assert.equal(o.owner, true);
+  assert.equal((await accessFor(e, 'ukjent@example.invalid', 'flylogg')).allowed, false);
+  assert.equal((await accessFor(e, OWNER, 'ukjent-side')).allowed, false);
+  // Adressen lagres aldri, bare hash og hint
+  const row = e.ACCOUNT_DB.raw.prepare('SELECT * FROM people').get();
+  assert.equal(row.email_hash, await emailHash(OWNER));
+  assert.ok(!JSON.stringify(row).includes(OWNER));
+});
+
+test('admin gir tilgang, endrer nivå og fjerner', async () => {
+  const e = env(), ola = 'Ola@Example.invalid';
+  const add = await call(e, OWNER, '/api/konto/admin/people', { method: 'POST', body: { email: ola, name: 'Ola', level: 'basic', sites: ['flylogg'] } });
+  assert.equal(add.status, 200);
+  assert.equal((await call(e, OWNER, '/api/konto/admin/people', { method: 'POST', body: { email: 'ola@example.invalid' } })).status, 409);
+  let a = await accessFor(e, 'ola@example.invalid', 'flylogg');
+  assert.equal(a.allowed, true); assert.equal(a.level.id, 'basic'); assert.deepEqual(a.rights, []);
+  assert.equal((await accessFor(e, 'ola@example.invalid', 'vaeret')).allowed, false);
+  // Ola kan ikke administrere
+  assert.equal((await call(e, 'ola@example.invalid', '/api/konto/admin/people')).status, 403);
+  // Høyere nivå og Været: nytt dukker opp med en gang
+  const id = add.body.id;
+  assert.equal((await call(e, OWNER, `/api/konto/admin/people/${id}`, { method: 'PATCH', body: { level: 'premium', sites: ['flylogg', 'vaeret'], grants: [{ right: 'station:10042', allow: true }] } })).status, 200);
+  a = await accessFor(e, 'ola@example.invalid', 'vaeret');
+  assert.equal(a.allowed, true); assert.ok(a.rights.includes('api')); assert.ok(a.rights.includes('station:10042')); assert.ok(!a.rights.includes('private'));
+  // Ukjent rettighet og Admin fra andre enn eieren avvises
+  assert.equal((await call(e, OWNER, `/api/konto/admin/people/${id}`, { method: 'PATCH', body: { grants: [{ right: '<script>', allow: true }] } })).status, 400);
+  // Fjernet: ingen tilgang
+  assert.equal((await call(e, OWNER, `/api/konto/admin/people/${id}`, { method: 'DELETE' })).status, 200);
+  assert.equal((await accessFor(e, 'ola@example.invalid', 'flylogg')).allowed, false);
+  // Loggen har ingen adresser
+  const log = JSON.stringify(e.ACCOUNT_DB.raw.prepare('SELECT * FROM log').all()).toLowerCase();
+  assert.ok(!log.includes('example.invalid'));
+});
+
+test('eieren kan ikke endres eller fjernes', async () => {
+  const e = env();
+  await accessFor(e, OWNER, 'flylogg');
+  assert.equal((await call(e, OWNER, '/api/konto/admin/people/eier', { method: 'PATCH', body: { level: 'basic' } })).status, 400);
+  assert.equal((await call(e, OWNER, '/api/konto/admin/people/eier', { method: 'DELETE' })).status, 400);
+});
+
+test('tokener: lages for egne sider, stopper når nivået eller siden tas bort', async () => {
+  const e = env(), kari = 'kari@example.invalid';
+  const { body: { id } } = await call(e, OWNER, '/api/konto/admin/people', { method: 'POST', body: { email: kari, level: 'basic', sites: ['vaeret'] } });
+  // Basic har ikke API
+  assert.equal((await call(e, kari, '/api/konto/tokens', { site: 'vaeret', method: 'POST', body: { name: 'PC', sites: ['vaeret'], days: 30 } })).status, 400);
+  await call(e, OWNER, `/api/konto/admin/people/${id}`, { method: 'PATCH', body: { level: 'premium' } });
+  // Ikke for sider hun ikke har, og flere sider høyst 90 dager
+  assert.equal((await call(e, kari, '/api/konto/tokens', { site: 'vaeret', method: 'POST', body: { name: 'PC', sites: ['flylogg'], days: 30 } })).status, 400);
+  await call(e, OWNER, `/api/konto/admin/people/${id}`, { method: 'PATCH', body: { sites: ['vaeret', 'flylogg'] } });
+  assert.equal((await call(e, kari, '/api/konto/tokens', { site: 'vaeret', method: 'POST', body: { name: 'PC', sites: ['flylogg', 'vaeret'], days: 365 } })).status, 400);
+  const made = await call(e, kari, '/api/konto/tokens', { site: 'vaeret', method: 'POST', body: { name: 'PC', sites: ['flylogg', 'vaeret'], days: 90 } });
+  assert.equal(made.status, 200); assert.match(made.body.token, /^hn_[A-Za-z0-9_-]{40,}$/);
+  const t = made.body.token;
+  assert.equal((await checkToken(e, t, 'vaeret')).allowed, true);
+  assert.equal((await checkToken(e, t, 'status')).allowed, false);
+  assert.equal((await checkToken(e, t + 'x', 'vaeret')).allowed, false);
+  // Tokenet lagres bare som hash
+  assert.ok(!JSON.stringify(e.ACCOUNT_DB.raw.prepare('SELECT * FROM tokens').all()).includes(t));
+  // Lavere nivå: tokenet slutter å virke
+  await call(e, OWNER, `/api/konto/admin/people/${id}`, { method: 'PATCH', body: { level: 'basic' } });
+  assert.equal((await checkToken(e, t, 'vaeret')).allowed, false);
+  await call(e, OWNER, `/api/konto/admin/people/${id}`, { method: 'PATCH', body: { level: 'vip', sites: ['flylogg'] } });
+  assert.equal((await checkToken(e, t, 'vaeret')).allowed, false);
+  assert.equal((await checkToken(e, t, 'flylogg')).allowed, true);
+  // Utløpt
+  assert.equal((await checkToken(e, t, 'flylogg', 'api', Date.now() + 91 * 864e5)).allowed, false);
+});
+
+test('skriving krever samme opprinnelse og JSON', async () => {
+  const e = env();
+  const r = await handle(new Request('https://flights.example.invalid/api/konto/admin/people', {
+    method: 'POST', body: '{"email":"x@example.invalid"}', headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'cross-site' },
+  }), e, { email: OWNER, site: 'flylogg' });
+  assert.equal(r.status, 403);
+  const r2 = await handle(new Request('https://flights.example.invalid/api/konto/me'), e, { email: 'x@example.invalid', site: 'flylogg' });
+  assert.equal(r2.status, 403);
+  const r3 = await handle(new Request('https://flights.example.invalid/api/konto/me'), e, { email: OWNER, site: 'ukjent' });
+  assert.equal(r3.status, 401);
+});
+
+test('e-postsjekken er rask og streng', async () => {
+  const { isEmail } = await import('../../src/access.js');
+  assert.equal(isEmail('ola@example.invalid'), true);
+  for (const bad of ['', 'ola', 'ola@', '@example.invalid', 'a@b@c.d', 'ola@example', 'ola@example.', 'o la@example.invalid', 'a;b@example.invalid']) assert.equal(isEmail(bad), false, bad);
+  const t = Date.now(); isEmail('!@!.' + '!.'.repeat(100000)); assert.ok(Date.now() - t < 50);
+});

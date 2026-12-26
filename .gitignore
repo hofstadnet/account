@@ -22,3 +22,8 @@ __pycache__/
 *.key
 *.p12
 *.pfx
+
+# Lokalt
+.state/
+.wrangler/
+worker-bundle/

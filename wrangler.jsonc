@@ -1,0 +1,24 @@
+// Konto for hofstad.net. Ingen offentlig adresse: Flylogg, Været og Status bruker den over service binding
+// (entrypoint AccountApi). Databasen lages av publiseringen første gang (database_id står ikke her). OWNER_EMAIL er en
+// hemmelighet i miljøet production. Lokalt: npm run dev
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hofstadnet-account",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-21",
+  "workers_dev": false,
+  "preview_urls": false,
+  "dev": { "ip": "127.0.0.1", "port": 4345, "local_protocol": "http", "host": "localhost" },
+  // Konto-siden (HTML, JS, CSS) leveres bare gjennom handle(), aldri direkte
+  "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": true },
+  "d1_databases": [
+    { "binding": "ACCOUNT_DB", "database_name": "hofstadnet-account" }
+  ],
+  // Rydder utløpte tokener én gang i døgnet
+  "triggers": { "crons": ["17 3 * * *"] },
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": false, "head_sampling_rate": 1 },
+    "traces": { "enabled": false }
+  }
+}

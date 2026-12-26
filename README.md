@@ -56,6 +56,11 @@ OWNER_EMAIL=eier@example.invalid
 OWNER_NAME=Eier Testesen
 ```
 
+## Kontrakten
+
+RPC-en står i [contracts/rpc/AccountApi.json](contracts/rpc/AccountApi.json). Flylogg, Været og Status har en kopi,
+og røyktesten i hofstadnet/operations (`crosscheck.json`) passer på at kopiene er like.
+
 ## Oppsett i drift
 
 - Miljøet `production` i GitHub med `CLOUDFLARE_DEPLOY_TOKEN` (Workers Scripts Edit og D1 Edit), `OWNER_EMAIL` og

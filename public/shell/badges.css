@@ -7,3 +7,5 @@
 /* Merket i toppfeltet (chip.js) */
 .hn-konto{display:inline-flex;text-decoration:none;border-radius:99px}.hn-konto:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .hn-konto:hover .hn-badge{filter:brightness(1.1)}
+/* Smal skjerm: bare ikonet i toppfeltet, navnet leses fortsatt opp og står i Konto */
+@media (max-width:480px){.hn-konto .hn-badge{padding:3px}.hn-konto .hn-badge>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}

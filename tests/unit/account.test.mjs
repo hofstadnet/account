@@ -112,3 +112,10 @@ test('skriving krever samme opprinnelse og JSON', async () => {
   const r3 = await handle(new Request('https://flights.example.invalid/api/konto/me'), e, { email: OWNER, site: 'ukjent' });
   assert.equal(r3.status, 401);
 });
+
+test('e-postsjekken er rask og streng', async () => {
+  const { isEmail } = await import('../../src/access.js');
+  assert.equal(isEmail('ola@example.invalid'), true);
+  for (const bad of ['', 'ola', 'ola@', '@example.invalid', 'a@b@c.d', 'ola@example', 'ola@example.', 'o la@example.invalid', 'a;b@example.invalid']) assert.equal(isEmail(bad), false, bad);
+  const t = Date.now(); isEmail('!@!.' + '!.'.repeat(100000)); assert.ok(Date.now() - t < 50);
+});

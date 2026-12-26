@@ -8,7 +8,7 @@
 // Skriving krever JSON og samme opprinnelse. Loggene får aldri adresser, tokener eller innhold fra forespørselen.
 
 import { ensureSchema, audit, LEVEL_IDS } from './store.js';
-import { SITES, RIGHT, EMAIL, lower, emailHash, emailHint, cleanSites, parseList, resolve, isOwner } from './access.js';
+import { SITES, RIGHT, isEmail, lower, emailHash, emailHint, cleanSites, parseList, resolve, isOwner } from './access.js';
 import { listTokens, createToken, deleteToken, DAYS, MULTI_MAX_DAYS } from './tokens.js';
 
 const SEC = {
@@ -99,7 +99,7 @@ export async function handle(req, env, who, now = Date.now()) {
   }
 
   if (!path.startsWith('/api/konto/')) return err(404, 'Fant ikke');
-  if (!SITES.includes(who?.site) || !EMAIL.test(lower(who?.email))) return err(401, 'Ikke innlogget');
+  if (!SITES.includes(who?.site) || !isEmail(lower(who?.email))) return err(401, 'Ikke innlogget');
   await ensureSchema(db);
   const me = await resolve(env, who.email, now);
   if (!me || !me.eff.sites.includes(who.site)) return err(403, 'Ingen tilgang');
@@ -129,7 +129,7 @@ export async function handle(req, env, who, now = Date.now()) {
     if (sub === '/admin/people' && req.method === 'POST') {
       const b = await body(req);
       const email = lower(b.email);
-      if (!EMAIL.test(email)) return err(400, 'Skriv e-postadressen til Google-kontoen');
+      if (!isEmail(email)) return err(400, 'Skriv e-postadressen til Google-kontoen');
       const level = LEVEL_IDS.includes(b.level) ? b.level : 'basic';
       if (level === 'admin' && !me.person.owner) return err(403, 'Bare eieren kan gi Admin');
       const id = 'p' + crypto.randomUUID().replace(/-/g, '').slice(0, 12);

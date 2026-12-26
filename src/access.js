@@ -13,7 +13,15 @@ export const RIGHTS = ['history:all', 'forecast:all', 'thermal', 'api', 'mcp', '
 export const RIGHT = /^(history:all|forecast:all|thermal|api|mcp|private|webcam|station:[0-9]{1,9})$/;
 
 export const lower = (s) => String(s ?? '').trim().toLowerCase();
-export const EMAIL = /^[^@\s=;,]+@[^@\s=;,]+\.[^@\s=;,]+$/;
+// Enkel sjekk uten regulære uttrykk som kan gå i lås (ReDoS): én @, ingen mellomrom eller skilletegn, punktum i domenet
+export function isEmail(v) {
+  const s = String(v ?? '');
+  if (s.length < 5 || s.length > 254 || /[\s=;,]/.test(s)) return false;
+  const at = s.indexOf('@');
+  if (at < 1 || at !== s.lastIndexOf('@')) return false;
+  const dom = s.slice(at + 1), dot = dom.lastIndexOf('.');
+  return dot > 0 && dot < dom.length - 1;
+}
 
 export async function sha256(text) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -97,7 +105,7 @@ export async function resolve(env, email, now = Date.now()) {
 /** Svaret sidene får: har personen tilgang til siden, og med hvilke rettigheter. */
 export async function accessFor(env, email, site, now = Date.now()) {
   if (!SITES.includes(site)) return { allowed: false };
-  if (!EMAIL.test(lower(email))) return { allowed: false };
+  if (!isEmail(lower(email))) return { allowed: false };
   const r = await resolve(env, email, now);
   if (!r || !r.eff.sites.includes(site)) return { allowed: false };
   return { allowed: true, id: r.person.id, name: r.person.name, owner: !!r.person.owner, level: { id: r.level.id, name: r.level.name }, admin: r.eff.admin, sites: r.eff.sites, rights: r.eff.rights, deny: r.eff.deny };

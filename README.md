@@ -59,7 +59,8 @@ OWNER_NAME=Eier Testesen
 ## Oppsett i drift
 
 - Miljøet `production` i GitHub med `CLOUDFLARE_DEPLOY_TOKEN` (Workers Scripts Edit og D1 Edit), `OWNER_EMAIL` og
-  `OWNER_NAME`, og repovariabelen `CLOUDFLARE_ACCOUNT_ID`.
+  `OWNER_NAME`, og repovariabelen `CLOUDFLARE_ACCOUNT_ID`. `scripts/setup.ps1` lager alt dette første gang
+  (`powershell -ExecutionPolicy Bypass -File scripts\setup.ps1`), og tilbyr å publisere.
 - Innstillingene står i `github.json` i [hofstadnet/operations](https://github.com/hofstadnet/operations).
 
 ## Sikkerhet

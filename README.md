@@ -37,8 +37,12 @@ unntak. `deny` er det admin har tatt bort for personen, for eksempel en stasjon 
 
 ## Fellespakken
 
-`public/shell/` er delt med sidene: nivåmerkene (`badges.js`, `badges.css`). Toppfeltet, innloggingsboksen, `sso.js`,
-`theme.js` og JWT-sjekken flyttes hit etter hvert.
+`public/shell/` er delt med sidene, som laster filene fra seg selv under `konto/shell/` (sendt hit over bindingen), så
+det er samme kode overalt uten kopier: nivåmerkene (`badges.js`, `badges.css`) og merket i toppfeltet (`chip.js`). Siden
+setter et tomt element med `data-hn-konto` i toppfeltet og laster `konto/shell/badges.css` og
+`<script type="module" src="konto/shell/chip.js">`. Merket vises bare for innloggede med tilgang og lenker til Konto.
+Svarer ikke Konto, vises det ikke, og resten av toppfeltet er som før. Innloggingsboksen, `sso.js`, `theme.js` og
+JWT-sjekken flyttes hit etter hvert.
 
 ## Kom i gang
 

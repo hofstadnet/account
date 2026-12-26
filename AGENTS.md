@@ -15,6 +15,7 @@ Været og Status. Ingen egen adresse: sidene bruker den over service binding (RP
 |---|---|
 | `npm ci` | Etter kloning og etter endringer i `package-lock.json` |
 | `npm run test:unit` | Etter endringer i `src/` eller `public/`, og før hver pull request |
+| `powershell -ExecutionPolicy Bypass -File scripts\setup.ps1` | Én gang, av eieren: miljøet, tokenet og eieren i GitHub |
 | `npm run dev` | Lokalt på http://localhost:4345/konto/ (testbruker i `.dev.vars`: `DEV_USER`, `OWNER_EMAIL`) |
 
 ## Regler

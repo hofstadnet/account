@@ -1,0 +1,13 @@
+{
+  "name": "hofstadnet-account",
+  "private": true,
+  "description": "Konto for hofstad.net: personer, nivåer, tilgang per side og tokener for Flylogg, Været og Status.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --persist-to .state",
+    "test:unit": "node --test \"tests/unit/*.test.mjs\""
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

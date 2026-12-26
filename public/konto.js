@@ -1,0 +1,202 @@
+// Konto-siden: /konto/ (kontoen min), /konto/tokener og /konto/admin (bare Admin).
+// Leveres av Konto-tjenesten gjennom siden du står på (Flylogg, Været eller Status), så adressen og innloggingen er
+// sidens egen. Alt bygges med DOM-kall og textContent: CSP-en og Trusted Types stopper HTML fra tekst.
+// Det du ikke har tilgang til, vises ikke. Nivå og sider hentes på nytt når fanen får fokus igjen.
+
+import { levelBadge } from './shell/badges.js';
+
+const SITES = {
+  flylogg: { name: 'Flylogg', url: 'https://flights.hofstad.net/' },
+  vaeret: { name: 'Været', url: 'https://wx.hofstad.net/' },
+  status: { name: 'Status', url: 'https://status.hofstad.net/' },
+};
+const RIGHTS = {
+  'history:all': 'All historikk', 'forecast:all': 'Varsel alle dager', thermal: 'Termikk', api: 'API-token',
+  mcp: 'MCP', private: 'Private stasjoner', webcam: 'Webkamera',
+};
+const LEVELS = ['basic', 'premium', 'vip', 'admin'];
+
+// Grunnstien: alt foran /konto/, så siden også virker under en sti på en samlet side senere
+const at = location.pathname.indexOf('/konto');
+const BASE = at > 0 ? location.pathname.slice(0, at) : '';
+const api = (p) => `${BASE}/api/konto${p}`;
+
+// Lys eller mørk fra det felles valget (hn_visning), ellers mørk
+const vis = (document.cookie.match(/(?:^|;\s*)hn_visning=(light|dark|auto)/) || [])[1];
+if (vis === 'light' || (vis === 'auto' && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.dataset.theme = 'light';
+
+function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else if (k in el && typeof v !== 'string') el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c instanceof Node ? c : String(c));
+  return el;
+}
+const $ = (id) => document.getElementById(id);
+const fmt = (t) => (t ? new Date(t).toLocaleDateString('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' }) : '–');
+
+async function call(path, method = 'GET', body) {
+  const r = await fetch(api(path), {
+    method, credentials: 'same-origin',
+    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  let data = {};
+  try { data = await r.json(); } catch { /* tomt svar */ }
+  if (!r.ok) throw Object.assign(new Error(data.error || `Feil ${r.status}`), { status: r.status });
+  return data;
+}
+
+let me = null;
+
+function view() {
+  const p = location.pathname.slice(BASE.length).replace(/\/+$/, '');
+  if (p === '/konto/tokener' && me && (me.rights.includes('api') || me.rights.includes('mcp'))) return 'tokener';
+  if (p === '/konto/admin' && me?.admin) return 'admin';
+  return 'konto';
+}
+
+function shell() {
+  $('sites').replaceChildren(...Object.entries(SITES)
+    .filter(([id]) => id === 'status' || me.sites.includes(id))
+    .map(([, s]) => h('a', { href: s.url }, s.name)));
+  $('me').replaceChildren(h('span', {}, me.name), levelBadge(me.level.id, me.level.name),
+    h('a', { href: '/cdn-cgi/access/logout', class: 'note', onclick: () => { document.cookie = 'hn_innlogget=; Max-Age=0; Path=/; Domain=hofstad.net; Secure; SameSite=Lax'; } }, 'Logg ut'));
+  const tabs = [['konto', 'Kontoen min', '/konto/']];
+  if (me.rights.includes('api') || me.rights.includes('mcp')) tabs.push(['tokener', 'Tokener', '/konto/tokener']);
+  if (me.admin) tabs.push(['admin', 'Admin', '/konto/admin']);
+  const v = view();
+  $('tabs').replaceChildren(...tabs.map(([id, name, path]) => h('a', { href: BASE + path, 'aria-current': id === v ? 'page' : null }, name)));
+}
+
+function konto() {
+  return [
+    h('h1', {}, 'Kontoen min'),
+    h('div', { class: 'grid' },
+      h('section', { class: 'card' }, h('h2', {}, me.name || 'Uten navn'), h('p', {}, 'Nivå: ', levelBadge(me.level.id, me.level.name, true)),
+        h('p', { class: 'note' }, `${me.hint} · innlogget med Google`)),
+      h('section', { class: 'card' }, h('h2', {}, 'Sidene dine'),
+        h('ul', {}, ...Object.entries(SITES).filter(([id]) => me.sites.includes(id)).map(([, s]) => h('li', {}, h('a', { href: s.url }, s.name)))),
+        me.rights.length ? h('p', { class: 'note' }, 'Med nivået ditt: ', me.rights.map((r) => RIGHTS[r] || r).join(', ')) : null)),
+    h('p', { class: 'note' }, 'Tilgang og nivå gis av administratoren.'),
+  ];
+}
+
+async function tokener() {
+  const box = h('div', {}, h('p', { class: 'note' }, 'Henter …'));
+  const shown = h('div');
+  const load = async () => {
+    const d = await call('/tokens');
+    const name = h('input', { id: 'tname', maxLength: 60, required: true, autocomplete: 'off' });
+    const days = h('select', { id: 'tdays' }, ...d.days.map((n) => h('option', { value: String(n), selected: n === 90 }, `${n} dager`)));
+    const checks = me.sites.map((id) => h('input', { type: 'checkbox', value: id, checked: me.sites.length === 1 }));
+    const form = h('form', {
+      onsubmit: async (e) => {
+        e.preventDefault();
+        const sites = checks.filter((c) => c.checked).map((c) => c.value);
+        try {
+          const r = await call('/tokens', 'POST', { name: name.value, sites, days: Number(days.value) });
+          shown.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Tokenet ditt'),
+            h('p', {}, 'Kopier det nå. Det vises bare denne ene gangen.'), h('div', { class: 'secret' }, r.token),
+            h('button', { type: 'button', onclick: (ev) => navigator.clipboard?.writeText(r.token).then(() => { ev.target.textContent = 'Kopiert'; }) }, 'Kopier')));
+          await load();
+        } catch (err) { shown.replaceChildren(h('p', { class: 'err' }, err.message)); }
+      },
+    },
+    h('label', { for: 'tname' }, 'Navn', name),
+    ...checks.map((c, i) => h('label', { class: 'check' }, c, SITES[me.sites[i]].name)),
+    h('label', { for: 'tdays' }, 'Utløper', days),
+    h('button', { class: 'go' }, 'Lag token'));
+    box.replaceChildren(
+      h('div', { class: 'card' }, h('h2', {}, 'Nytt token'), form,
+        h('p', { class: 'note' }, `Ett token kan gjelde flere sider, men varer da høyst ${d.multiMaxDays} dager.`)),
+      h('div', { class: 'card scroll' }, h('h2', {}, 'Tokenene dine'), d.tokens.length ? h('table', {},
+        h('tr', {}, ...['Navn', 'Gjelder', 'Laget', 'Utløper', 'Sist brukt', ''].map((t) => h('th', {}, t))),
+        ...d.tokens.map((t) => h('tr', {},
+          h('td', {}, t.name), h('td', {}, t.sites.map((s) => SITES[s]?.name || s).join(', ')),
+          h('td', {}, fmt(t.created_at)), h('td', { class: t.expired ? 'err' : null }, t.expired ? 'Utløpt' : fmt(t.expires_at)),
+          h('td', {}, fmt(t.last_used)),
+          h('td', {}, h('button', { class: 'del', onclick: async () => { await call(`/tokens/${t.id}`, 'DELETE'); await load(); } }, 'Slett'))))) : h('p', { class: 'note' }, 'Ingen tokener ennå.')));
+  };
+  await load();
+  return [h('h1', {}, 'Tokener til API og MCP'), shown, box];
+}
+
+async function admin() {
+  const box = h('div', {}, h('p', { class: 'note' }, 'Henter …'));
+  const msg = h('p', { role: 'status' });
+  const load = async () => {
+    const d = await call('/admin/people');
+    const levelName = Object.fromEntries(d.levels.map((l) => [l.id, l.name]));
+    const row = (p) => {
+      const owner = p.origin === 'eier';
+      const lvl = h('select', { disabled: owner, 'aria-label': `Nivå for ${p.name}` }, ...LEVELS.map((id) => h('option', { value: id, selected: p.level === id }, levelName[id] || id)));
+      const checks = d.sites.map((s) => h('input', { type: 'checkbox', checked: owner || p.sites.includes(s), disabled: owner, 'aria-label': `${SITES[s].name} for ${p.name}` }));
+      const save = async () => {
+        try { await call(`/admin/people/${p.id}`, 'PATCH', { level: lvl.value, sites: d.sites.filter((_, i) => checks[i].checked) }); msg.textContent = `Lagret ${p.name}.`; await load(); } catch (e) { msg.textContent = e.message; }
+      };
+      lvl.addEventListener('change', save);
+      for (const c of checks) c.addEventListener('change', save);
+      return h('tr', {},
+        h('td', {}, h('strong', {}, p.name), h('div', { class: 'note' }, owner ? `${p.hint} · eier` : p.hint)),
+        h('td', {}, levelBadge(p.level, levelName[p.level]), ' ', lvl),
+        ...checks.map((c) => h('td', {}, c)),
+        h('td', { class: 'note' }, p.last_seen ? fmt(p.last_seen) : 'Ikke innlogget'),
+        h('td', {}, owner ? '' : h('button', { class: 'del', onclick: async () => { await call(`/admin/people/${p.id}`, 'DELETE'); msg.textContent = `Fjernet ${p.name}.`; await load(); } }, 'Fjern')));
+    };
+    const email = h('input', { id: 'pemail', type: 'email', required: true, autocomplete: 'off' });
+    const pname = h('input', { id: 'pname', maxLength: 80, autocomplete: 'off' });
+    const plevel = h('select', { id: 'plevel' }, ...LEVELS.filter((id) => id !== 'admin' || me.owner).map((id) => h('option', { value: id }, levelName[id] || id)));
+    const pchecks = d.sites.map((s) => h('input', { type: 'checkbox', value: s, checked: s !== 'status' }));
+    const add = h('form', {
+      onsubmit: async (e) => {
+        e.preventDefault();
+        try {
+          await call('/admin/people', 'POST', { email: email.value, name: pname.value, level: plevel.value, sites: pchecks.filter((c) => c.checked).map((c) => c.value) });
+          msg.textContent = 'Lagt til. Personen kan logge inn med en gang.'; await load();
+        } catch (err) { msg.textContent = err.message; }
+      },
+    },
+    h('label', { for: 'pemail' }, 'E-post (Google-kontoen)', email), h('label', { for: 'pname' }, 'Navn', pname),
+    h('label', { for: 'plevel' }, 'Nivå', plevel), ...pchecks.map((c) => h('label', { class: 'check' }, c, SITES[c.value].name)),
+    h('button', { class: 'go' }, 'Gi tilgang'));
+    box.replaceChildren(
+      h('div', { class: 'card' }, h('h2', {}, 'Gi tilgang'), add, h('p', { class: 'note' }, 'Adressen lagres ikke, bare en kode av den og en forkortet adresse du kjenner igjen.')),
+      h('div', { class: 'card scroll' }, h('h2', {}, 'Brukere'), h('table', {},
+        h('tr', {}, ...['Person', 'Nivå', ...d.sites.map((s) => (s === 'status' ? 'Status Avansert' : SITES[s].name)), 'Sist innlogget', ''].map((t) => h('th', {}, t))),
+        ...d.people.map(row))),
+      h('div', { class: 'card' }, h('h2', {}, 'Nivåene'), h('div', { class: 'badges' }, ...d.levels.map((l) => levelBadge(l.id, l.name, true))),
+        h('ul', {}, ...d.levels.filter((l) => l.id !== 'admin').map((l) => h('li', {}, `${l.name}: `, l.rights.length ? l.rights.map((r) => RIGHTS[r] || r).join(', ') : 'det åpne')))));
+  };
+  await load();
+  return [h('h1', {}, 'Brukere og tilgang'), msg, box];
+}
+
+async function render() {
+  try {
+    me = await call('/me');
+  } catch (e) {
+    $('main').replaceChildren(h('h1', {}, 'Ingen tilgang'), h('p', {}, e.status === 503 ? 'Kan ikke sjekke tilgangen akkurat nå. Prøv igjen om litt.' : 'Kontoen din har ikke tilgang her. Be administratoren om tilgang.'));
+    return;
+  }
+  shell();
+  const v = view();
+  try {
+    $('main').replaceChildren(...(v === 'tokener' ? await tokener() : v === 'admin' ? await admin() : konto()));
+  } catch (e) {
+    $('main').replaceChildren(h('p', { class: 'err' }, e.message));
+  }
+}
+
+// Nytt nivå eller nye sider vises uten ny innlogging: hent på nytt når fanen blir synlig igjen
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (Date.now() - hiddenAt > 30e3) render();
+});
+render();

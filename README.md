@@ -1,27 +1,66 @@
-# <repo-navn>
+# account
 
-<!-- Én setning: hva repoet er, og for hvem. -->
+Konto for hofstad.net: hvem som har tilgang til Flylogg, Været og Status, på hvilket nivå, og tokenene til API og MCP.
+Én Worker (`hofstadnet-account`) med egen D1, uten egen adresse. Sidene bruker den over service binding og viser den
+som `/konto/` hos seg selv.
+
+## Slik henger det sammen
+
+```mermaid
+flowchart LR
+  p[Person] -->|Logg inn| s["Flylogg · Været · Status"]
+  s -->|Google| a[Cloudflare Access]
+  a -->|JWT| s
+  s -->|"access(e-post, side)<br/>checkToken(token, side)<br/>handle(/konto/, /api/konto/)"| k["Konto<br/>(hofstadnet-account + D1)"]
+```
+
+- Innloggingen gjøres av Cloudflare Access med Google, som før. Hver side sjekker JWT-en selv, og spør så Konto.
+- Konto avgjør tilgangen: nivå (Basic, Premium, VIP, Admin), kryss per side, og unntak per person. Eieren
+  (`OWNER_EMAIL`) er alltid Admin.
+- Sidene husker et ja høyst 60 sekunder. Svarer ikke Konto, slipper sidene bare inn eieren. Tilgang åpnes aldri for
+  flere ([beslutning 0001](docs/decisions/0001-felles-konto.md)).
+- Personvernet står på den felles personvernsiden (https://hofstad.net/personvern/).
+
+## RPC (entrypoint `AccountApi`)
+
+| Kall | Svar |
+|---|---|
+| `access(email, site)` | `{ ok, allowed, id, name, owner, level: { id, name }, admin, sites, rights, deny }` |
+| `checkToken(token, site, kind)` | `{ ok, allowed, id, token, level, rights, deny, write }`. `kind` er `api` eller `mcp` |
+| `handle(request, { email, site })` | Svaret på `/konto/…` og `/api/konto/…` |
+
+`site` er `flylogg`, `vaeret` eller `status` (Avansert). `ok: false` betyr at Konto ikke kunne svare: siden skal da
+behandle det som ukjent, ikke som nei, og bare slippe inn eieren.
+
+Rettighetene: `history:all`, `forecast:all`, `thermal`, `api`, `mcp`, `private`, `webcam`, og `station:<nummer>` for
+unntak. `deny` er det admin har tatt bort for personen, for eksempel en stasjon som skal skjules.
+
+## Fellespakken
+
+`public/shell/` er delt med sidene: nivåmerkene (`badges.js`, `badges.css`). Toppfeltet, innloggingsboksen, `sso.js`,
+`theme.js` og JWT-sjekken flyttes hit etter hvert.
 
 ## Kom i gang
 
-<!-- Hvordan installere, bygge og teste lokalt. -->
+```bash
+npm ci
+npm run test:unit
+npm run dev   # http://localhost:4345/konto/ som testbrukeren i .dev.vars (DEV_USER)
+```
 
-## Etter at repoet er laget fra malen
+`.dev.vars` lokalt (ikke i git):
 
-- [ ] Fyll inn denne README-en og `description` på repoet.
-- [ ] Fyll inn `AGENTS.md`: prosjektet, kommandoene og reglene som gjelder repoet. Felles regler:
-      https://github.com/hofstadnet/guidelines.
-- [ ] `.github/workflows/code-scanning.yml`: legg til språkene repoet bruker.
-- [ ] `.github/dependabot.yml`: slå på økosystemene repoet bruker.
-- [ ] `.github/workflows/dependabot-automerge.yml`: utvid til flere økosystemer når repoet har tester som fanger
-      brudd, og bruk et app-token hvis repoet publiserer ved push til `main`.
-- [ ] Privat repo: slett `.github/workflows/scorecard.yml`.
-- [ ] Legg repoet til i `github.json` i [hofstadnet/operations](https://github.com/hofstadnet/operations) (synlighet,
-      beskrivelse og påkrevde sjekker) i en pull request, og kjør `node scripts/apply-settings.mjs --repo <navn>` og så
-      `--apply` der når den er merget. Det setter regelsettet, sikkerhetsinnstillingene og tilgangen for teamet, som
-      ikke følger med når et repo lages fra en mal. Et repo som ikke står i `github.json`, meldes av den ukentlige
-      kontrollen.
-- [ ] Legg til en `build`/`test`-jobb og legg den til som påkrevd sjekk i `github.json`.
+```
+DEV_USER=eier@example.invalid
+OWNER_EMAIL=eier@example.invalid
+OWNER_NAME=Eier Testesen
+```
+
+## Oppsett i drift
+
+- Miljøet `production` i GitHub med `CLOUDFLARE_DEPLOY_TOKEN` (Workers Scripts Edit og D1 Edit), `OWNER_EMAIL` og
+  `OWNER_NAME`, og repovariabelen `CLOUDFLARE_ACCOUNT_ID`.
+- Innstillingene står i `github.json` i [hofstadnet/operations](https://github.com/hofstadnet/operations).
 
 ## Sikkerhet
 

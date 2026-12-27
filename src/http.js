@@ -141,6 +141,11 @@ export async function handle(req, env, who, now = Date.now()) {
       return json({ ok: true, id });
     }
     const pm = sub.match(/^\/admin\/people\/([a-z0-9]{2,20})$/);
+    // Bare eieren endrer eller fjerner en annen Admin, så en Admin ikke kan ta fra eller gi seg selv mer
+    if (pm && (req.method === 'PATCH' || req.method === 'DELETE') && !me.person.owner) {
+      const t = await db.prepare('SELECT level FROM people WHERE id = ?1').bind(pm[1]).first();
+      if (t?.level === 'admin') return err(403, 'Bare eieren kan endre en Admin');
+    }
     if (pm && req.method === 'PATCH') {
       const b = await body(req);
       if (b.level === 'admin' && !me.person.owner) return err(403, 'Bare eieren kan gi Admin');
@@ -161,6 +166,8 @@ export async function handle(req, env, who, now = Date.now()) {
     }
     const lm = sub.match(/^\/admin\/levels\/([a-z]{3,10})$/);
     if (lm && req.method === 'PATCH') {
+      // Innholdet i nivåene gjelder alle, så bare eieren endrer det
+      if (!me.person.owner) return err(403, 'Bare eieren kan endre nivåene');
       if (!LEVEL_IDS.includes(lm[1]) || lm[1] === 'admin') return err(400, 'Nivået kan ikke endres');
       const b = await body(req);
       const name = String(b.name ?? '').trim().slice(0, 30);

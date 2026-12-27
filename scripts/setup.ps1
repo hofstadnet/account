@@ -11,13 +11,16 @@
     3. Lager tokenet account-deploy i Cloudflare (Workers Scripts Edit og D1 Edit for kontoen) og legger det i
        CLOUDFLARE_DEPLOY_TOKEN. Du lager bare et oppstartstoken, som ikke lagres.
     4. Spør om e-postadressen og navnet til eieren (OWNER_EMAIL, OWNER_NAME). Eieren slipper alltid inn og er admin.
-    5. Tilbyr å starte publiseringen.
+    5. Med -Backup: lager bøtta account-backup for sikkerhetskopien (src/backup.js), og gir lesetokenet for kopien
+       utenfor Cloudflare (hofstadnet-offsite-read) lov til å lese den. Trenger et eget oppstartstoken.
+    6. Tilbyr å starte publiseringen.
   Ingen verdier står i repoet. Med -Replace lages token og eier på nytt.
 #>
 param(
   [string]$Repo = '',
   [string]$SharedFrom = 'hofstadnet/wx',
-  [switch]$Replace
+  [switch]$Replace,
+  [switch]$Backup
 )
 # Continue, ikke Stop: i Windows PowerShell 5.1 blir feilmeldinger fra gh på stderr ellers en stoppende feil før
 # skriptet rekker å lese svaret. Hvert kall sjekker $LASTEXITCODE, og throw stopper alltid.
@@ -126,6 +129,53 @@ if ($Replace -or $have -notcontains 'OWNER_NAME') {
   if (-not $name) { throw 'Navnet kan ikke være tomt.' }
   Set-EnvSecret 'OWNER_NAME' $name
 } else { Write-Host 'OWNER_NAME finnes, hopper over.' }
+
+# 5. Bøtta for sikkerhetskopien. Publiseringen trenger ikke rettigheter på bøtta, bare at den finnes.
+if ($Backup) {
+  Write-Host ''
+  Write-Host 'Lag et nytt oppstartstoken i Cloudflare: Manage Account → Account API Tokens → Create Token → Custom token.'
+  Write-Host 'Navn account-backup-bootstrap, utløp 1 dag, med Account: Workers R2 Storage Edit og Account: Account API Tokens Edit.'
+  $boot = Read-Secret 'Oppstartstokenet'
+  if (-not $boot) { throw 'Oppstartstokenet kan ikke være tomt.' }
+  $api = 'https://api.cloudflare.com/client/v4'
+  $h = @{ Authorization = "Bearer $boot" }
+  $step = 'lese bøttene (har oppstartstokenet Workers R2 Storage Edit?)'
+  try {
+    $buckets = @((Invoke-RestMethod -Uri "$api/accounts/$account/r2/buckets?name_contains=account-backup" -Headers $h).result.buckets)
+    if (@($buckets | Where-Object { $_.name -eq 'account-backup' }).Count -eq 0) {
+      $step = 'lage bøtta account-backup'
+      $null = Invoke-RestMethod -Method POST -Uri "$api/accounts/$account/r2/buckets" -Headers $h -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes((@{ name = 'account-backup'; locationHint = 'weur' } | ConvertTo-Json -Compress)))
+      Write-Host 'Bøtta account-backup er laget.'
+    } else { Write-Host 'Bøtta account-backup finnes, hopper over.' }
+
+    $step = 'finne lesetokenet hofstadnet-offsite-read (har oppstartstokenet Account API Tokens Edit?)'
+    $found = @((Invoke-RestMethod -Uri "$api/accounts/$account/tokens?per_page=100" -Headers $h).result | Where-Object { $_.name -eq 'hofstadnet-offsite-read' })
+    if ($found.Count -eq 1) {
+      $t = (Invoke-RestMethod -Uri "$api/accounts/$account/tokens/$($found[0].id)" -Headers $h).result
+      $res = "com.cloudflare.edge.r2.bucket.${account}_default_account-backup"
+      $pol = @($t.policies | Where-Object { @($_.resources.PSObject.Properties.Name) -match '^com\.cloudflare\.edge\.r2\.bucket\.' })[0]
+      if (-not $pol) { throw 'fant ingen bøtte i lesetokenet' }
+      if (@($pol.resources.PSObject.Properties.Name) -contains $res) { Write-Host 'Lesetokenet kan alt lese account-backup.' }
+      else {
+        $pol.resources | Add-Member -NotePropertyName $res -NotePropertyValue '*'
+        $body = @{ name = $t.name; policies = @($t.policies | ForEach-Object { @{ effect = $_.effect; resources = $_.resources; permission_groups = @($_.permission_groups | ForEach-Object { @{ id = $_.id } }) } }) }
+        if ($t.status) { $body.status = $t.status }
+        if ($t.expires_on) { $body.expires_on = $t.expires_on }
+        if ($t.not_before) { $body.not_before = $t.not_before }
+        if ($t.condition) { $body.condition = $t.condition }
+        $step = 'gi lesetokenet tilgang til account-backup'
+        $null = Invoke-RestMethod -Method PUT -Uri "$api/accounts/$account/tokens/$($t.id)" -Headers $h -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes(($body | ConvertTo-Json -Depth 12 -Compress)))
+        Write-Host 'Lesetokenet kan nå lese account-backup. Nøklene er de samme som før.'
+      }
+    } else {
+      Write-Host 'Fant ikke hofstadnet-offsite-read blant kontotokenene. Gjør det for hånd: R2 → Manage API tokens →'
+      Write-Host 'hofstadnet-offsite-read → Edit → legg til bøtta account-backup → Save.'
+    }
+  } catch {
+    throw "Cloudflare svarte med feil da skriptet skulle $step`: $($_.ErrorDetails.Message) $($_.Exception.Message)"
+  } finally { $boot = $null; $h = $null }
+  Write-Host 'Du kan slette account-backup-bootstrap i Cloudflare nå.'
+}
 
 Write-Host ''
 $svar = Read-Host 'Publisere nå? (j/n)'

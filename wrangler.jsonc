@@ -14,8 +14,16 @@
   "d1_databases": [
     { "binding": "ACCOUNT_DB", "database_name": "hofstadnet-account" }
   ],
-  // Rydder utløpte tokener én gang i døgnet
-  "triggers": { "crons": ["17 3 * * *"] },
+  // Sikkerhetskopien (src/backup.js). Bøtta lages av scripts/setup.ps1 -Backup, ikke av publiseringen
+  "r2_buckets": [
+    { "binding": "BACKUP", "bucket_name": "account-backup" }
+  ],
+  // Sammendraget til statussiden (src/status.js)
+  "services": [
+    { "binding": "STATUS", "service": "hofstadnet-status", "entrypoint": "StatusIngest" }
+  ],
+  // Hver time: sammendrag til Status. Kl. 03:17 UTC også rydding av utløpte tokener og sikkerhetskopi
+  "triggers": { "crons": ["17 * * * *"] },
   "observability": {
     "enabled": true,
     "logs": { "enabled": true, "invocation_logs": false, "head_sampling_rate": 1 },

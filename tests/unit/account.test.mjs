@@ -86,7 +86,9 @@ test('tokener: lages for egne sider, stopper når nivået eller siden tas bort',
   const made = await call(e, kari, '/api/konto/tokens', { site: 'vaeret', method: 'POST', body: { name: 'PC', sites: ['flylogg', 'vaeret'], days: 90 } });
   assert.equal(made.status, 200); assert.match(made.body.token, /^hn_[A-Za-z0-9_-]{40,}$/);
   const t = made.body.token;
-  assert.equal((await checkToken(e, t, 'vaeret')).allowed, true);
+  const ok = await checkToken(e, t, 'vaeret');
+  assert.equal(ok.allowed, true);
+  assert.equal(ok.email_hash, await emailHash(kari), 'siden finner sin egen bruker uten adressen');
   assert.equal((await checkToken(e, t, 'status')).allowed, false);
   assert.equal((await checkToken(e, t + 'x', 'vaeret')).allowed, false);
   // Tokenet lagres bare som hash

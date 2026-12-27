@@ -55,6 +55,19 @@ skallet og delene står i `docs/produkt.md` i hofstadnet/app.
 | `shell.js`, `shell.css` | `mountShell()`: toppfeltet (merket, bytter mellom delene personen har, søk bare på app, driftsprikk, nivåmerket, tema og Konto) og menyen (sidemeny på PC, bunnmeny med pluss og Mer på mobil). Siden har `<header data-hn-top>` og `<nav data-hn-nav>` og gir sine egne menypunkter; på en dels egen adresse lenker menyen til appen |
 | `fonts/` | Skriftene, kopiert fra npm av `npm run build` (`scripts/vendor.mjs`), ikke i git |
 
+Slik tar en del pakken i bruk (Status gjorde det først):
+
+- I `<head>`: `konto/shell/v1/tokens.css`, `konto/shell/badges.css` og `konto/shell/v1/shell.css`. Behold sidens egne
+  fargevariabler i `:where(:root)` som reserve: da vinner `tokens.css` når den er der, og siden har farger når Konto
+  svikter og siden gir tom fil.
+- `<body class="hn">` med `<header data-hn-top>`, `<nav data-hn-nav>` og innholdet i `<main>` (eller `data-hn-main`).
+  Bunnteksten kan stå som `<footer>` rett under `<body>`.
+- Last `shell.js` med dynamisk import og sjekk at `mountShell` finnes, for siden gir `export {}` når Konto svikter, og
+  da ville en statisk import stoppe hele modulen:
+  `import('./konto/shell/v1/shell.js').then((m) => m.mountShell?.({ part, items, health })).catch(() => {})`.
+- Aktivt menypunkt følges ved `hashchange` og `popstate`. På delens egen adresse står delens logo øverst til venstre,
+  på app Hofstad.NET-merket.
+
 `v1` i stien er versjonen. Endres noe så sider som bruker v1 brekker, kommer det i `v2/`, og v1 blir stående til alle
 har byttet.
 

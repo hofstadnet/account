@@ -27,12 +27,13 @@
 .hn-side-a[aria-current="page"] { background: var(--tab-on); color: var(--tab-on-t); }
 .hn-side-app { margin-top: auto; color: var(--soft); }
 .hn-side-app .hn-mark { width: 20px; height: 20px; border-radius: 5px; }
-body.hn-shell main, body.hn-shell [data-hn-main] { margin-left: var(--hn-side-w); }
+body.hn-shell main, body.hn-shell [data-hn-main], body.hn-shell > footer { margin-left: var(--hn-side-w); }
 
 /* Bunnmenyen på mobil */
 .hn-bottom, .hn-sheet { display: none; }
 @media (max-width: 860px) {
   .hn-nav .hn-side { display: none; }
+  body.hn-shell > footer { margin-left: 0; }
   body.hn-shell main, body.hn-shell [data-hn-main] { margin-left: 0; padding-bottom: calc(var(--hn-bottom-h) + env(safe-area-inset-bottom)); }
   .hn-switch { display: none; }
   .hn-search { width: 38px; padding: 0; justify-content: center; border-radius: 999px; flex: none; }

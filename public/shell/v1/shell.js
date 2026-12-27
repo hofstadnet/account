@@ -78,7 +78,7 @@ function topbar(el, { part, app, root, me, search, health }) {
   const cur = PARTS.find((p) => p.id === part);
   const bar = h('div', 'hn-top-in');
   // Merket og navnet på delen
-  const brand = link(app ? root.href : new URL('./', root).href, 'hn-brand', icon('hofstadnet'));
+  const brand = link(app ? root.href : new URL('./', root).href, 'hn-brand', app || !cur ? icon('hofstadnet') : logo(cur.id));
   brand.setAttribute('aria-label', app ? 'Hofstad.NET, I dag' : `${cur?.name || 'Hofstad.NET'}, forsiden`);
   brand.append(h('span', 'hn-brand-t', app ? 'Hofstad.NET' : cur?.name || 'Hofstad.NET'));
   bar.append(brand);
@@ -195,6 +195,8 @@ function nav(el, opts) {
   el.replaceChildren(side, bottom, sheet);
 }
 
+let shellListening = false;
+
 /** Bygger toppfeltet og menyen. Gir { me } når Konto har svart. */
 export async function mountShell(opts = {}) {
   const root = opts.root ? new URL(opts.root, location.href) : rootOf(import.meta.url);
@@ -208,6 +210,12 @@ export async function mountShell(opts = {}) {
   if (top) topbar(top, { ...base, me: null });
   if (navEl) nav(navEl, base);
   document.body.classList.add('hn-shell');
+  if (!shellListening) {
+    shellListening = true;
+    const sync = () => document.querySelectorAll('.hn-nav a[href]').forEach((a) => { if (isActive(a.href)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    window.addEventListener('hashchange', sync);
+    window.addEventListener('popstate', sync);
+  }
   const me = await loadMe(root);
   if (top && me) topbar(top, { ...base, me });
   return { me };

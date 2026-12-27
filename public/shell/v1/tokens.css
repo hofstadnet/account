@@ -21,7 +21,7 @@
   --r: 12px; --R: 18px;
   --display: "Inter Tight", "Inter", "Segoe UI Variable Display", system-ui, sans-serif;
   --body: "Inter", "Segoe UI Variable Text", system-ui, -apple-system, sans-serif;
-  --mono: ui-monospace, "Cascadia Mono", monospace;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
   --hn-top-h: 56px; --hn-side-w: 232px; --hn-bottom-h: 64px;
   /* Bakgrunnen fra forsidene: mørk blå med lys oppe til høyre og grønt lys nede til venstre */
   --hn-backdrop: radial-gradient(900px 500px at 85% -20%, rgb(44 107 140 / .55) 0%, transparent 60%),

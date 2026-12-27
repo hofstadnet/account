@@ -4,6 +4,9 @@ Konto for hofstad.net: hvem som har tilgang til Flylogg, Været og Status, på h
 Én Worker (`hofstadnet-account`) med egen D1, uten egen adresse. Sidene bruker den over service binding og viser den
 som `/konto/` hos seg selv.
 
+Konto-siden bruker den felles menyen: Kontoen min, Tokener og Admin står i gruppen Konto, og etter dem delens egne
+punkter når delen gir dem (`api/produkt/v1/meny`). Siden har ingen egen fanerad.
+
 ## Slik henger det sammen
 
 ```mermaid

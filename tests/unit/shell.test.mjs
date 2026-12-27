@@ -84,3 +84,24 @@ test('under app.hofstad.net gjelder appens forside og alle delene', async () => 
   assert.equal(onAppHost({ hostname: 'status.hofstad.net' }), false);
   assert.equal(onAppHost({ hostname: 'wrapp.hofstad.net' }), false);
 });
+
+test('under app: søk ett sted, delene som egne linjer og delens meny uten søk', async () => {
+  const { buildMenu, cleanItems } = await import('../../public/shell/v1/shell.js');
+  const appRoot = new URL('https://app.example.invalid/');
+  const home = buildMenu({ app: true, root: appRoot, appRoot, items: [], me: null, search: true });
+  assert.deepEqual(home.find((x) => x.head?.text === 'Felles').groups[0].items.map((i) => i.id), ['idag']);
+  assert.ok(!home.some((x) => x.under), 'ingen delmeny på forsiden');
+  const items = cleanItems([{ id: 'sok', label: 'Søk', href: '#/sok' }, { id: 'turer', label: 'Turer', href: '#/turer' }]);
+  const part = buildMenu({ part: 'flylogg', root: new URL('flylogg/', appRoot), appRoot, items, me: { sites: [] } });
+  const deler = part.find((x) => x.parts).groups[0].items;
+  assert.deepEqual(deler.filter((i) => i.part).map((i) => i.id), ['flylogg']);
+  assert.ok(deler.every((i) => typeof i.part === 'boolean'), 'delene har part, så aktiv-markeringen ikke byttes ut');
+  assert.deepEqual(part.find((x) => x.under).groups.flatMap((g) => g.items.map((i) => i.id)), ['turer']);
+  assert.deepEqual(part.at(-1).groups[0].items.map((i) => i.id), ['konto', 'blogg']);
+});
+
+test('Mer lukkes ved valg og når adressen skifter', () => {
+  const src = readFileSync(new URL('../../public/shell/v1/shell.js', import.meta.url), 'utf8');
+  assert.match(src, /sheet\.addEventListener\('click', \(e\) => \{ if \(e\.target\.closest\('a\[href\]'\)\) close\(\)/);
+  assert.match(src, /addEventListener\('hashchange', \(\) => \{ sync\(\); sheetClose\(\); \}\)/);
+});

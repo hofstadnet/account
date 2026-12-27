@@ -18,7 +18,7 @@ test('alle ikonene bygges, og logoene til delene finnes', () => {
   }
   for (const n of PART_LOGOS) assert.ok(ICONS.includes(n));
   assert.equal(icon('status', { label: 'Status' }).attrs['aria-label'], 'Status');
-  assert.equal(logo('vaeret').className, 'hn-logo');
+  assert.equal(logo('vaeret').className, 'hn-logo hn-logo-vaeret');
   assert.throws(() => icon('ukjent'), RangeError);
 });
 

@@ -158,8 +158,9 @@ export function buildMenu({ part, app, root, appRoot, items, parts, me }) {
       if (p.id === part) continue;
       others.push({ id: p.id, label: p.name, logo: p.id, url: onApp ? partHref(p.id, { app: true, root: appRoot }) : partHref(p.id, { app: false, root }), ext: !onApp });
     }
-    if (!onApp && part) others.push({ id: 'app', label: 'Åpne i Hofstad.NET', mark: true, url: `${APP}${part}/`, ext: true });
+    if (!onApp && part) others.push({ id: 'app', label: 'Alt samlet', mark: true, url: `${APP}${part}/`, ext: true });
   }
+  if (me) others.push({ id: 'konto', label: 'Konto', ico: 'konto', url: new URL('konto/', root).href });
   others.push({ id: 'blogg', label: 'hofstad.net', ico: 'hjem', url: 'https://hofstad.net/', ext: true });
   sections.push({ head: { text: 'Hofstad.NET' }, groups: [{ name: null, items: others }] });
   return sections;
@@ -224,14 +225,57 @@ function meCard(me, root) {
     card.append(who);
   } else card.append(h('span', 'hn-me-t hn-me-anon', 'Ikke innlogget'));
   const tools = h('div', 'hn-me-tools');
-  tools.append(themeButton('hn-me-b hn-theme'));
   if (me) {
     const out = link('/cdn-cgi/access/logout', 'hn-me-b', icon('loggut'));
     out.setAttribute('aria-label', 'Logg ut'); out.title = 'Logg ut';
     tools.append(out);
   }
   card.append(tools);
-  return card;
+  const wrap = h('div', 'hn-me-wrap');
+  wrap.append(themeChoice(), card);
+  return wrap;
+}
+
+// Temavalget med tre valg, som i Flylogg: lys, som systemet og mørk. Samme informasjonskapsel (hn_visning) som
+// theme.js på sidene bruker, så valget gjelder på alle sidene på domenet.
+const THEMES = [['light', 'sol', 'Lys'], ['auto', 'skjerm', 'Som systemet'], ['dark', 'maane', 'Mørk']];
+function themeNow() {
+  const m = /(?:^|;\s*)hn_visning=(light|dark|auto)(?:;|$)/.exec(document.cookie || '');
+  return m ? m[1] : document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+}
+function cookieDomain() {
+  const host = location.hostname || '';
+  if (!host.includes('.') || /^[\d.]+$/.test(host) || host.includes(':')) return '';
+  const p = host.split('.');
+  return p.length >= 3 ? p.slice(1).join('.') : host;
+}
+export function setTheme(choice) {
+  if (!THEMES.some(([id]) => id === choice)) return;
+  let c = `hn_visning=${choice}; Path=/; Max-Age=31536000; SameSite=Lax`;
+  if (location.protocol === 'https:') c += '; Secure';
+  const d = cookieDomain();
+  if (d) c += `; Domain=${d}`;
+  document.cookie = c;
+  const dark = choice === 'auto' ? !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) : choice === 'dark';
+  const t = dark ? 'dark' : 'light';
+  const root = document.documentElement;
+  const changed = root.dataset.theme !== t;
+  root.dataset.theme = t;
+  document.querySelectorAll('[data-theme-toggle]').forEach((b) => b.setAttribute('aria-checked', String(dark)));
+  document.querySelectorAll('.hn-themes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.choice === choice)));
+  if (changed) window.dispatchEvent(new CustomEvent('themechange', { detail: t }));
+}
+function themeChoice() {
+  const g = h('div', 'hn-themes'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Visning');
+  const now = themeNow();
+  for (const [id, ico, label] of THEMES) {
+    const b = h('button'); b.type = 'button'; b.dataset.choice = id; b.title = label; b.setAttribute('aria-label', label);
+    b.setAttribute('aria-pressed', String(id === now));
+    b.append(icon(ico));
+    b.addEventListener('click', () => setTheme(id));
+    g.append(b);
+  }
+  return g;
 }
 
 function healthDot(health) {
@@ -276,7 +320,11 @@ function nav(el, opts) {
     bottom.append(a);
   };
   slots.slice(0, 2).forEach(add);
-  if (primary) { const a = link(primary.url, 'hn-bottom-plus', icon('pluss')); a.setAttribute('aria-label', primary.label); a.title = primary.label; bottom.append(a); }
+  if (primary) {
+    const a = link(primary.url, 'hn-bottom-a hn-bottom-cta', (() => { const c = h('span', 'hn-bottom-plus'); c.append(icon('pluss')); return c; })(), h('span', null, primary.label));
+    if (isActive(primary.url)) a.setAttribute('aria-current', 'page');
+    bottom.append(a);
+  }
   slots.slice(2).forEach(add);
   const skip = new Set([...slots.map((s) => s.url), primary?.url].filter(Boolean));
   const sheet = h('div', 'hn-sheet'); sheet.hidden = true; sheet.id = 'hn-sheet';

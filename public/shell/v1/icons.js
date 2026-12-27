@@ -34,6 +34,7 @@ const LINE = {
   hjem: ['0 0 24 24', 'M4 11l8-7 8 7', 'M6 10v10h12V10'],
   skjold: ['0 0 24 24', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', 'M9 12l2 2 4-4'],
   nokkel: ['0 0 24 24', 'M8 15a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M11.5 11H21M18 11v3M15 11v2'],
+  skjerm: ['0 0 24 24', 'M4 5h16v11H4z', 'M9 20h6M12 16v4'],
   lukk: ['0 0 24 24', 'M6 6l12 12M18 6L6 18'],
 };
 // Hofstad.NET-merket (fylt), som favicon.svg på hofstad.net

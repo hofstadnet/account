@@ -18,7 +18,7 @@ test('alle ikonene bygges, og logoene til delene finnes', () => {
   }
   for (const n of PART_LOGOS) assert.ok(ICONS.includes(n));
   assert.equal(icon('status', { label: 'Status' }).attrs['aria-label'], 'Status');
-  assert.equal(logo('vaeret').className, 'hn-logo');
+  assert.equal(logo('vaeret').className, 'hn-logo hn-logo-vaeret');
   assert.throws(() => icon('ukjent'), RangeError);
 });
 
@@ -43,7 +43,7 @@ test('filene i v1 leveres med CSP, og bare under kjente navn', async () => {
 });
 
 test('toppfeltet viser bare delene personen har, og menypunktene renskes', async () => {
-  const { visibleParts, cleanItems, partHref } = await import('../../public/shell/v1/shell.js');
+  const { visibleParts, cleanItems, groupItems, partHref } = await import('../../public/shell/v1/shell.js');
   assert.deepEqual(visibleParts({ sites: ['vaeret'] }, 'status').map((p) => p.id), ['vaeret', 'status']);
   assert.deepEqual(visibleParts(null, 'flylogg').map((p) => p.id), ['flylogg']);
   assert.deepEqual(visibleParts({ sites: ['ukjent', 'status'] }, null).map((p) => p.id), ['status']);
@@ -53,11 +53,16 @@ test('toppfeltet viser bare delene personen har, og menypunktene renskes', async
     { label: '', href: 'tom' }, { label: 'Ikon', href: 'i', icon: 'status' }, { label: 'Feil ikon', href: 'f', icon: '<svg>' },
     ...Array.from({ length: 10 }, (_, i) => ({ label: `P${i}`, href: `p${i}` })),
   ]);
-  assert.equal(items.length, 8);
+  assert.equal(items.length, 12);
   assert.deepEqual(items.filter((i) => i.primary).map((i) => i.label), ['Logg']);
   assert.ok(!items.some((i) => /^(Ut|Ut2|JS)$/.test(i.label)));
   assert.equal(items.find((i) => i.label === 'Ikon').ico, 'status');
   assert.equal(items.find((i) => i.label === 'Feil ikon').ico, null);
+  // Grupper: tekst eller { label }, høyst 30 tegn, og punkter uten gruppe først
+  const g = cleanItems([{ label: 'A', href: 'a', group: 'Meg' }, { label: 'B', href: 'b' }, { label: 'C', href: 'c', group: { id: 'f', label: 'Fellesskap' } },
+    { label: 'D', href: 'd', group: 'x'.repeat(40) }, { label: 'E', href: 'e', group: 'Meg' }]);
+  assert.equal(g[3].group.length, 30);
+  assert.deepEqual(groupItems(g).map((x) => [x.name, x.items.map((i) => i.label).join('')]), [[null, 'B'], ['Meg', 'AE'], ['Fellesskap', 'C'], ['x'.repeat(30), 'D']]);
   const root = new URL('https://app.example.invalid/');
   assert.equal(partHref('vaeret', { app: true, root }), 'https://app.example.invalid/vaeret/');
   assert.equal(partHref('status', { app: false, root }), 'https://status.hofstad.net/');

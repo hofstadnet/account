@@ -139,13 +139,12 @@ if ($Backup) {
   if (-not $boot) { throw 'Oppstartstokenet kan ikke være tomt.' }
   $api = 'https://api.cloudflare.com/client/v4'
   $h = @{ Authorization = "Bearer $boot" }
-  $json = { param($o) [Text.Encoding]::UTF8.GetBytes(($o | ConvertTo-Json -Depth 12 -Compress)) }
   $step = 'lese bøttene (har oppstartstokenet Workers R2 Storage Edit?)'
   try {
     $buckets = @((Invoke-RestMethod -Uri "$api/accounts/$account/r2/buckets?name_contains=account-backup" -Headers $h).result.buckets)
     if (@($buckets | Where-Object { $_.name -eq 'account-backup' }).Count -eq 0) {
       $step = 'lage bøtta account-backup'
-      $null = Invoke-RestMethod -Method POST -Uri "$api/accounts/$account/r2/buckets" -Headers $h -ContentType 'application/json; charset=utf-8' -Body (& $json @{ name = 'account-backup'; locationHint = 'weur' })
+      $null = Invoke-RestMethod -Method POST -Uri "$api/accounts/$account/r2/buckets" -Headers $h -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes((@{ name = 'account-backup'; locationHint = 'weur' } | ConvertTo-Json -Compress)))
       Write-Host 'Bøtta account-backup er laget.'
     } else { Write-Host 'Bøtta account-backup finnes, hopper over.' }
 
@@ -160,11 +159,12 @@ if ($Backup) {
       else {
         $pol.resources | Add-Member -NotePropertyName $res -NotePropertyValue '*'
         $body = @{ name = $t.name; policies = @($t.policies | ForEach-Object { @{ effect = $_.effect; resources = $_.resources; permission_groups = @($_.permission_groups | ForEach-Object { @{ id = $_.id } }) } }) }
+        if ($t.status) { $body.status = $t.status }
         if ($t.expires_on) { $body.expires_on = $t.expires_on }
         if ($t.not_before) { $body.not_before = $t.not_before }
         if ($t.condition) { $body.condition = $t.condition }
         $step = 'gi lesetokenet tilgang til account-backup'
-        $null = Invoke-RestMethod -Method PUT -Uri "$api/accounts/$account/tokens/$($t.id)" -Headers $h -ContentType 'application/json; charset=utf-8' -Body (& $json $body)
+        $null = Invoke-RestMethod -Method PUT -Uri "$api/accounts/$account/tokens/$($t.id)" -Headers $h -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes(($body | ConvertTo-Json -Depth 12 -Compress)))
         Write-Host 'Lesetokenet kan nå lese account-backup. Nøklene er de samme som før.'
       }
     } else {

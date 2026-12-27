@@ -1,0 +1,57 @@
+// Fellespakken v1: ikonene. Bygges med createElementNS (ingen HTML fra tekst, Trusted Types). Logoene er de samme som
+// Flylogg, Været og Status har i dag, og merket er Hofstad.NET-merket fra hofstad.net.
+const NS = 'http://www.w3.org/2000/svg';
+
+// Strek-ikoner: [viewBox, path …]
+const LINE = {
+  vaeret: ['0 0 32 32', 'M6 12h13a4 4 0 1 0-4-4M6 17h18a4 4 0 1 1-4 4M6 22h9'],
+  status: ['0 0 32 32', 'M4 17h6l3-8 6 15 3-7h6'],
+  flylogg: ['0 0 24 24', 'M2 10C6 4 18 4 22 10l-10 10z'],
+  konto: ['0 0 24 24', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21a8 8 0 0 1 16 0'],
+  sok: ['0 0 24 24', 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z', 'M20 20l-4-4'],
+  idag: ['0 0 24 24', 'M4 11l8-7 8 7', 'M6 10v10h12V10'],
+  pluss: ['0 0 24 24', 'M12 5v14M5 12h14'],
+  mer: ['0 0 24 24', 'M5 12h.01M12 12h.01M19 12h.01'],
+  sol: ['0 0 24 24', 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'],
+  maane: ['0 0 24 24', 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'],
+  pil: ['0 0 24 24', 'M9 6l6 6-6 6'],
+  lukk: ['0 0 24 24', 'M6 6l12 12M18 6L6 18'],
+};
+// Hofstad.NET-merket (fylt), som favicon.svg på hofstad.net
+const MARK = [['rect', { x: 0, y: 0, width: 16, height: 16, rx: 3, fill: '#204F6D' }],
+  ['path', { fill: '#F28B3D', d: 'M3 4C5 1 11 1 13 4L12 5C10 3 6 3 4 5Z' }],
+  ['path', { fill: '#C8F238', d: 'M4 6H6V9H10V6H12V14H10V11H6V14H4Z' }]];
+
+export const ICONS = [...Object.keys(LINE), 'hofstadnet'];
+/** Delene som har egen logo (rundt merke med farge), i den faste rekkefølgen. */
+export const PART_LOGOS = ['vaeret', 'flylogg', 'status'];
+
+function el(name, attrs) {
+  const e = document.createElementNS(NS, name);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+  return e;
+}
+
+/** Et ikon som SVG-element. label gir en tekst for skjermlesere, ellers er ikonet skjult for dem. */
+export function icon(name, { label = '', cls = '' } = {}) {
+  let svg;
+  if (name === 'hofstadnet') {
+    svg = el('svg', { viewBox: '0 0 16 16', class: `hn-mark ${cls}`.trim() });
+    for (const [n, a] of MARK) svg.append(el(n, a));
+  } else {
+    const def = LINE[name];
+    if (!def) throw new RangeError(`ukjent ikon ${name}`);
+    svg = el('svg', { viewBox: def[0], class: `hn-ico ${cls}`.trim() });
+    for (const d of def.slice(1)) svg.append(el('path', { d }));
+  }
+  if (label) { svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', label); } else svg.setAttribute('aria-hidden', 'true');
+  return svg;
+}
+
+/** Logoen til en del: ikonet i et rundt felt med delens farge. */
+export function logo(name, label = '') {
+  const s = document.createElement('span');
+  s.className = 'hn-logo';
+  s.append(icon(name, { label }));
+  return s;
+}

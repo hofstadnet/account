@@ -60,7 +60,7 @@ export async function deleteToken(db, who, id, now = Date.now()) {
 }
 
 /**
- * Sjekker et token for en side. kind: «api» eller «mcp». Gir { allowed, id, level, rights, deny, write } eller
+ * Sjekker et token for en side. kind: «api» eller «mcp». Gir { allowed, id, email_hash, level, rights, deny, write } eller
  * { allowed: false }. Endrer bare last_used (høyst én gang i minuttet per token).
  */
 export async function checkToken(env, token, site, kind = 'api', now = Date.now()) {
@@ -76,7 +76,8 @@ export async function checkToken(env, token, site, kind = 'api', now = Date.now(
   const eff = effective(level, parseList(p.sites), await grantsFor(db, p.id));
   if (!eff.sites.includes(site) || !eff.rights.includes(kind === 'mcp' ? 'mcp' : 'api')) return { allowed: false };
   if (!t.last_used || now - t.last_used > 60e3) await db.prepare('UPDATE tokens SET last_used = ?2 WHERE id = ?1').bind(t.id, now).run();
-  return { allowed: true, id: p.id, token: t.id, level: { id: level.id, name: level.name }, rights: eff.rights, deny: eff.deny, write: !!t.write };
+  // email_hash (SHA-256 av adressen) lar siden finne sin egen bruker, uten at adressen sendes.
+  return { allowed: true, id: p.id, email_hash: p.email_hash, token: t.id, level: { id: level.id, name: level.name }, rights: eff.rights, deny: eff.deny, write: !!t.write };
 }
 
 /** For Konto-siden: hvem er innlogget. */

@@ -26,7 +26,7 @@ flowchart LR
 | Kall | Svar |
 |---|---|
 | `access(email, site)` | `{ ok, allowed, id, name, owner, level: { id, name }, admin, sites, rights, deny }` |
-| `checkToken(token, site, kind)` | `{ ok, allowed, id, token, level, rights, deny, write }`. `kind` er `api` eller `mcp` |
+| `checkToken(token, site, kind)` | `{ ok, allowed, id, email_hash, token, level, rights, deny, write }` (`email_hash`: SHA-256 av adressen, så siden finner sin egen bruker). `kind` er `api` eller `mcp` |
 | `handle(request, { email, site })` | Svaret på `/konto/…` og `/api/konto/…` |
 
 `site` er `flylogg`, `vaeret` eller `status` (Avansert). `ok: false` betyr at Konto ikke kunne svare: siden skal da

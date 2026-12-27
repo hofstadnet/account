@@ -152,7 +152,8 @@ a.hn-card:hover { transform: translateY(-1px); }
 .hn-btn.primary:hover { background: var(--primary-hover); }
 .hn-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; padding: 16px clamp(16px, 4vw, 40px); border-top: 1px solid var(--rule); color: var(--text); font-size: var(--fs-sm); }
 .hn-foot a { color: var(--text); }
-@media (max-width: 760px) { .hn-hero { grid-template-columns: 1fr; } .hn-login { padding: 24px; } }
+@media (max-width: 900px) { .hn-hero { grid-template-columns: 1fr; } .hn-hero .hn-login { box-sizing: border-box; width: 100%; max-width: 480px; } }
+@media (max-width: 760px) { .hn-login { padding: 24px; } }
 /* Utlogget på mobil: bytteren står i toppfeltet med bare logoene, siden det ikke er noen meny */
 @media (max-width: 860px) {
   body.hn-shell:not(.hn-has-side) .hn-switch { display: flex; margin-left: 4px; }

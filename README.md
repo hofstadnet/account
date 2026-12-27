@@ -66,11 +66,30 @@ OWNER_NAME=Eier Testesen
 RPC-en står i [contracts/rpc/AccountApi.json](contracts/rpc/AccountApi.json). Flylogg, Været og Status har en kopi,
 og røyktesten i hofstadnet/operations (`crosscheck.json`) passer på at kopiene er like.
 
+## Sikkerhetskopi og Status
+
+- Hver natt kl. 03:17 UTC skrives alle tabellene som JSON til R2-bøtta `account-backup` (`src/backup.js`), under
+  `backup/<dag>/`, med `manifest.json` sist (antall rader og SHA-256 per del). Kopier eldre enn 35 dager slettes.
+  Jobben i [hofstadnet/operations](https://github.com/hofstadnet/operations) (`offsite.json`) kopierer de hele kopiene
+  kryptert ut av Cloudflare. Kopiene har det samme som databasen: bare sjekksummer av adresser og tokener.
+- Hver time sendes et sammendrag til statussiden over binding `STATUS` (`src/status.js`, `hofstadnet-status/1`): om
+  ryddingen og kopien gikk, og hvor gammel kopien er. Aldri personer, adresser eller tokener.
+- Gjenoppretting: hent en hel kopi (mappe med `manifest.json`), og kjør
+
+  ```bash
+  node scripts/restore.mjs <mappe> restore.sql   # kontrollerer hver del mot manifestet
+  npx wrangler d1 execute hofstadnet-account --remote --file restore.sql
+  ```
+
+  SQL-en tømmer tabellene og legger inn radene fra kopien.
+
 ## Oppsett i drift
 
 - Miljøet `production` i GitHub med `CLOUDFLARE_DEPLOY_TOKEN` (Workers Scripts Edit og D1 Edit), `OWNER_EMAIL` og
   `OWNER_NAME`, og repovariabelen `CLOUDFLARE_ACCOUNT_ID`. `scripts/setup.ps1` lager alt dette første gang
-  (`powershell -ExecutionPolicy Bypass -File scripts\setup.ps1`), og tilbyr å publisere.
+  (`powershell -ExecutionPolicy Bypass -File scripts\setup.ps1`), og tilbyr å publisere. Med `-Backup` lager det også
+  bøtta `account-backup` og gir lesetokenet for kopien utenfor Cloudflare lov til å lese den. Publiseringen trenger
+  ingen rettigheter på bøtta, men den må finnes før første publisering med sikkerhetskopien.
 - Innstillingene står i `github.json` i [hofstadnet/operations](https://github.com/hofstadnet/operations).
 
 ## Sikkerhet

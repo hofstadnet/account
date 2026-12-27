@@ -12,6 +12,8 @@ import { WorkerEntrypoint } from 'cloudflare:workers';
 import { accessFor } from './access.js';
 import { checkToken, cleanTokens } from './tokens.js';
 import { handle } from './http.js';
+import { backup } from './backup.js';
+import { report } from './status.js';
 
 const fail = (msg, e) => console.log(JSON.stringify({ msg, ok: false, error: e?.name || 'Error' }));
 const err500 = () => new Response('{"ok":false,"error":"feil i tjenesten"}', { status: 500, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -26,10 +28,19 @@ export default {
     }
     return new Response('Fant ikke', { status: 404 });
   },
+  // Hver time: sammendrag til Status. Kl. 03 UTC også rydding av tokener og sikkerhetskopi.
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(cleanTokens(env.ACCOUNT_DB, event.scheduledTime).catch((e) => fail('rydding', e)));
+    ctx.waitUntil(nightly(env, event.scheduledTime).then(() => report(env, event.scheduledTime)).then((r) => { if (r.ok === false) fail('status', { name: r.error }); }));
   },
 };
+
+async function nightly(env, now) {
+  if (new Date(now).getUTCHours() !== 3) return;
+  const db = env.ACCOUNT_DB;
+  try { await cleanTokens(db, now); await setJob(db, 'cleanup', now, true); } catch (e) { fail('rydding', e); await setJob(db, 'cleanup', now, false).catch(() => {}); }
+  try { await backup(env, now); } catch (e) { fail('kopi', e); }
+}
+const setJob = (db, k, at, ok) => db.prepare('INSERT INTO app_kv (k, v) VALUES (?1, ?2) ON CONFLICT (k) DO UPDATE SET v = excluded.v').bind(k, JSON.stringify({ at, ok })).run();
 
 // Avsenderen er den som har en service binding hit: bare Flylogg, Været og Status (README.md).
 export class AccountApi extends WorkerEntrypoint {

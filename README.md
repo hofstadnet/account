@@ -16,7 +16,8 @@ flowchart LR
 
 - Innloggingen gjøres av Cloudflare Access med Google, som før. Hver side sjekker JWT-en selv, og spør så Konto.
 - Konto avgjør tilgangen: nivå (Basic, Premium, VIP, Admin), kryss per side, og unntak per person. Eieren
-  (`OWNER_EMAIL`) er alltid Admin.
+  (`OWNER_EMAIL`) er alltid Admin. Bare eieren gir Admin, endrer eller fjerner en annen Admin, og endrer innholdet i
+  nivåene. De andre Admin kan administrere Basic, Premium og VIP.
 - Sidene husker et ja høyst 60 sekunder. Svarer ikke Konto, slipper sidene bare inn eieren. Tilgang åpnes aldri for
   flere ([beslutning 0001](docs/decisions/0001-felles-konto.md)).
 - Personvernet står på den felles personvernsiden (https://hofstad.net/personvern/).

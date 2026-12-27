@@ -121,3 +121,18 @@ test('e-postsjekken er rask og streng', async () => {
   for (const bad of ['', 'ola', 'ola@', '@example.invalid', 'a@b@c.d', 'ola@example', 'ola@example.', 'o la@example.invalid', 'a;b@example.invalid']) assert.equal(isEmail(bad), false, bad);
   const t = Date.now(); isEmail('!@!.' + '!.'.repeat(100000)); assert.ok(Date.now() - t < 50);
 });
+
+test('en Admin som ikke er eieren, kan ikke endre andre Admin eller nivåene', async () => {
+  const e = env(), a1 = 'admin1@example.invalid', a2 = 'admin2@example.invalid', b = 'bruker@example.invalid';
+  const ids = {};
+  for (const [m, level] of [[a1, 'admin'], [a2, 'admin'], [b, 'basic']]) {
+    ids[m] = (await call(e, OWNER, '/api/konto/admin/people', { method: 'POST', body: { email: m, level, sites: ['vaeret'] } })).body.id;
+  }
+  assert.equal((await call(e, a1, `/api/konto/admin/people/${ids[a2]}`, { method: 'PATCH', body: { level: 'basic' } })).status, 403);
+  assert.equal((await call(e, a1, `/api/konto/admin/people/${ids[a2]}`, { method: 'DELETE' })).status, 403);
+  assert.equal((await call(e, a1, '/api/konto/admin/levels/basic', { method: 'PATCH', body: { name: 'Basic', rights: ['api'] } })).status, 403);
+  // Vanlige brukere kan hun fortsatt endre, og eieren kan alt
+  assert.equal((await call(e, a1, `/api/konto/admin/people/${ids[b]}`, { method: 'PATCH', body: { level: 'premium' } })).status, 200);
+  assert.equal((await call(e, OWNER, `/api/konto/admin/people/${ids[a2]}`, { method: 'PATCH', body: { level: 'vip' } })).status, 200);
+  assert.equal((await call(e, OWNER, '/api/konto/admin/levels/basic', { method: 'PATCH', body: { name: 'Basic', rights: [] } })).status, 200);
+});

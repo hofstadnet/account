@@ -178,7 +178,8 @@ function navLink(i, cls) {
   const a = link(i.url, `${cls}${i.primary ? ' hn-cta' : ''}${i.ext ? ' hn-ext' : ''}`);
   a.append(i.logo ? logo(i.logo) : i.mark ? icon('hofstadnet', { cls: 'hn-mark-s' }) : icon(i.ico || 'pil'), h('span', 'hn-l', i.label));
   if (i.ext) { a.append(icon('ekstern', { cls: 'hn-ext-mark' })); a.rel = 'noopener'; }
-  else if (i.part || (i.part === undefined && isActive(i.url))) a.setAttribute('aria-current', i.part ? 'true' : 'page');
+  else if (i.part !== undefined) { a.dataset.part = ''; if (i.part) a.setAttribute('aria-current', 'true'); }
+  else if (isActive(i.url)) a.setAttribute('aria-current', 'page');
   return a;
 }
 
@@ -289,8 +290,8 @@ function themeChoice() {
 
 function healthDot(health) {
   const dot = h('span', 'hn-dot'); dot.hidden = true;
-  if (typeof health === 'function') {
-    Promise.resolve().then(health).then((s) => {
+  if (health && typeof health.then === 'function') {
+    health.then((s) => {
       if (!HEALTH[s]) return;
       dot.className = `hn-dot hn-dot-${s}`; dot.title = HEALTH[s]; dot.setAttribute('role', 'img'); dot.setAttribute('aria-label', `Drift: ${HEALTH[s]}`); dot.hidden = false;
     }).catch(() => {});
@@ -328,7 +329,7 @@ function nav(el, opts) {
   const own = sections.filter((s) => !s.parts && s.head?.text !== 'Hofstad.NET' && s.head?.text !== 'Felles').flatMap((s) => s.groups.flatMap((g) => g.items));
   const primary = own.find((i) => i.primary);
   let slots;
-  if (app) slots = flat.slice(0, 2);
+  if (app) slots = sections.find((x) => x.head?.text === 'Felles').groups[0].items.slice(0, 3);
   else if (onApp) slots = [flat[0], ...pickTabs(own.filter((i) => i !== primary), 2)];
   else slots = pickTabs(own.filter((i) => i !== primary), 3);
   const bottom = h('div', 'hn-bottom');
@@ -352,6 +353,7 @@ function nav(el, opts) {
     const row = h('div', 'hn-sheet-parts');
     for (const i of partSec.groups[0].items) {
       const a = link(i.url, 'hn-sheet-part', logo(i.logo), h('span', null, i.label));
+      a.dataset.part = '';
       if (i.part) a.setAttribute('aria-current', 'true');
       row.append(a);
     }
@@ -361,6 +363,10 @@ function nav(el, opts) {
   const m = h('button', 'hn-bottom-a'); m.type = 'button'; m.setAttribute('aria-expanded', 'false'); m.setAttribute('aria-controls', 'hn-sheet');
   m.append(icon('mer'), h('span', null, 'Mer'));
   m.addEventListener('click', () => { sheet.hidden = !sheet.hidden; m.setAttribute('aria-expanded', String(!sheet.hidden)); });
+  // Arket lukkes når man velger noe i det, og når adressen skifter (hash-ruter i delene)
+  const close = () => { if (!sheet.hidden) { sheet.hidden = true; m.setAttribute('aria-expanded', 'false'); } };
+  sheet.addEventListener('click', (e) => { if (e.target.closest('a[href]')) close(); });
+  sheetClose = close;
   if (sheet.childElementCount) bottom.append(m);
   el.classList.add('hn-nav');
   el.setAttribute('aria-label', 'Meny');
@@ -390,6 +396,7 @@ function listenEsc() {
 }
 
 let shellListening = false;
+let sheetClose = () => {};
 
 /** Står siden under app.hofstad.net (eller app.<noe> lokalt og i prøver)? */
 export function onAppHost(loc) { return /^app\./.test(loc?.hostname || ''); }
@@ -403,8 +410,11 @@ export async function mountShell(opts = {}) {
   const top = document.querySelector('[data-hn-top]');
   const navEl = document.querySelector('[data-hn-nav]');
   // På app.hofstad.net: roten til skallet, både i skallet selv og når en del står under /<del>/
-  const appRoot = app ? root : onAppHost(location) ? new URL('/', location.origin) : null;
-  const base = { part, app, root, appRoot, items, parts: opts.parts, search: opts.search === true, health: opts.health };
+  // underApp: true gjør det samme lokalt, der verten ikke begynner med app.
+  const appRoot = app ? root : onAppHost(location) || opts.underApp === true ? new URL('/', location.origin) : null;
+  // Helsesjekken kjøres én gang per side, selv om toppfeltet og menyen tegnes på nytt
+  const health = typeof opts.health === 'function' ? Promise.resolve().then(opts.health).catch(() => null) : null;
+  const base = { part, app, root, appRoot, items, parts: opts.parts, search: opts.search === true, health };
   // Først uten Konto, så siden har toppfelt med en gang. Så på nytt når svaret kommer.
   if (top) topbar(top, { ...base, me: null });
   if (navEl) nav(navEl, base);
@@ -413,9 +423,9 @@ export async function mountShell(opts = {}) {
   listenEsc();
   if (!shellListening) {
     shellListening = true;
-    const sync = () => document.querySelectorAll('.hn-nav a[href]').forEach((a) => { if (isActive(a.href)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    window.addEventListener('hashchange', sync);
-    window.addEventListener('popstate', sync);
+    const sync = () => document.querySelectorAll('.hn-nav a[href]:not([data-part])').forEach((a) => { if (isActive(a.href)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    window.addEventListener('hashchange', () => { sync(); sheetClose(); });
+    window.addEventListener('popstate', () => { sync(); sheetClose(); });
   }
   const me = await loadMe(root);
   if (top && me) topbar(top, { ...base, me });

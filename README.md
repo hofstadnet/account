@@ -6,6 +6,8 @@ som `/konto/` hos seg selv.
 
 Konto-siden bruker den felles menyen: Kontoen min, Tokener og Admin står i gruppen Konto, og etter dem delens egne
 punkter når delen gir dem (`api/produkt/v1/meny`). Siden har ingen egen fanerad.
+Uten innlogging viser den en knapp for å logge inn, og uten tilgang en vei til å bytte konto. Admin har unntak per
+person (en rettighet gitt eller tatt bort, f.eks. `station:10042`), og å fjerne en person krever to trykk.
 
 ## Slik henger det sammen
 
@@ -74,7 +76,8 @@ Slik tar en del pakken i bruk (Status gjorde det først):
 - Aktivt menypunkt følges ved `hashchange` og `popstate`. På delens egen adresse står delens logo øverst til venstre.
   Under app.hofstad.net (også når en del står under `/<del>/`) står Hofstad.NET-merket med lenke til forsiden på app,
   bytteren viser alltid alle tre delene (de har åpne forsider), og menyen har «Felles» (I dag, og Søk der det ikke er
-  søkefelt) og «Deler» med én linje per del (bytteren på PC). Menyen til delen man står i, ligger rett under den delen;
+  søkefelt) og «Deler» med én linje per del (bytteren på PC). Lokalt gir
+  `mountShell({ underApp: true })` det samme. Menyen til delen man står i, ligger rett under den delen;
   et punkt med id `sok` skjules der, for Felles har søk. På «I dag» vises ingen delmeny. Nivåmerket og Konto krever
   fortsatt innlogging.
 

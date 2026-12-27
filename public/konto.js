@@ -5,10 +5,12 @@
 
 import { levelBadge } from './shell/badges.js';
 
+// Under app.hofstad.net går lenkene til delene der, ellers til delenes egne adresser
+const ON_APP = /^app\./.test(location.hostname);
 const SITES = {
-  flylogg: { name: 'Flylogg', url: 'https://flights.hofstad.net/' },
-  vaeret: { name: 'Været', url: 'https://wx.hofstad.net/' },
-  status: { name: 'Status', url: 'https://status.hofstad.net/' },
+  flylogg: { name: 'Flylogg', url: ON_APP ? '/flylogg/' : 'https://flights.hofstad.net/' },
+  vaeret: { name: 'Været', url: ON_APP ? '/vaeret/' : 'https://wx.hofstad.net/' },
+  status: { name: 'Status', url: ON_APP ? '/status/' : 'https://status.hofstad.net/' },
 };
 const RIGHTS = {
   'history:all': 'All historikk', 'forecast:all': 'Varsel alle dager', thermal: 'Termikk', api: 'API-token',
@@ -42,12 +44,14 @@ const fmt = (t) => (t ? new Date(t).toLocaleDateString('nb-NO', { day: 'numeric'
 
 async function call(path, method = 'GET', body) {
   const r = await fetch(api(path), {
-    method, credentials: 'same-origin',
+    method, credentials: 'same-origin', redirect: 'manual',
     headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   let data = {};
   try { data = await r.json(); } catch { /* tomt svar */ }
+  // Access sender videre til innlogging (opaqueredirect, status 0): da er man ikke innlogget
+  if (r.type === 'opaqueredirect') throw Object.assign(new Error('Ikke innlogget'), { status: 401 });
   if (!r.ok) throw Object.assign(new Error(data.error || `Feil ${r.status}`), { status: r.status });
   return data;
 }
@@ -69,6 +73,7 @@ function currentPart() {
   return HOSTS[location.hostname.split('.')[0]] || null;
 }
 async function partItems() {
+  if (!currentPart()) return [];
   try {
     const r = await fetch(`${BASE}/api/produkt/v1/meny`, { credentials: 'same-origin', redirect: 'manual', headers: { Accept: 'application/json' } });
     if (!r.ok) return [];
@@ -153,6 +158,26 @@ async function tokener() {
   return [h('h1', {}, 'Tokener til API og MCP'), shown, box];
 }
 
+// Unntak for én person: en rettighet gitt eller tatt bort, f.eks. én privat stasjon (station:10042)
+function grantsEditor(p, msg, load) {
+  let list = (p.grants || []).filter((g) => g && g.right).map((g) => ({ right: g.right, allow: !!g.allow }));
+  const body = h('div', { class: 'grants' });
+  const save = async () => {
+    try { await call(`/admin/people/${p.id}`, 'PATCH', { grants: list }); msg.textContent = `Lagret unntakene for ${p.name}.`; await load(); } catch (e) { msg.textContent = e.message; }
+  };
+  const draw = () => {
+    const right = h('input', { list: 'rights-list', placeholder: 'station:10042', maxLength: 30, 'aria-label': `Rettighet for ${p.name}` });
+    const allow = h('select', { 'aria-label': 'Gi eller ta bort' }, h('option', { value: '1' }, 'Gi'), h('option', { value: '0' }, 'Ta bort'));
+    body.replaceChildren(
+      list.length ? h('ul', {}, ...list.map((g, i) => h('li', {}, `${g.allow ? 'Gitt' : 'Tatt bort'}: ${RIGHTS[g.right] || g.right} `,
+        h('button', { type: 'button', class: 'del', onclick: () => { list = list.filter((_, j) => j !== i); save(); } }, 'Fjern')))) : h('p', { class: 'note' }, 'Ingen unntak.'),
+      h('form', { onsubmit: (e) => { e.preventDefault(); const r = right.value.trim(); if (!r) return; list = [...list.filter((g) => g.right !== r), { right: r, allow: allow.value === '1' }]; save(); } },
+        right, allow, h('button', { class: 'go' }, 'Legg til')));
+  };
+  draw();
+  return h('details', { class: 'grants-d' }, h('summary', {}, `Unntak (${list.length})`), body);
+}
+
 async function admin() {
   const box = h('div', {}, h('p', { class: 'note' }, 'Henter …'));
   const msg = h('p', { role: 'status' });
@@ -169,11 +194,20 @@ async function admin() {
       lvl.addEventListener('change', save);
       for (const c of checks) c.addEventListener('change', save);
       return h('tr', {},
-        h('td', {}, h('strong', {}, p.name), h('div', { class: 'note' }, owner ? `${p.hint} · eier` : p.hint)),
+        h('td', {}, h('strong', {}, p.name), h('div', { class: 'note' }, owner ? `${p.hint} · eier` : p.hint), owner ? null : grantsEditor(p, msg, load)),
         h('td', {}, levelBadge(p.level, levelName[p.level]), ' ', lvl),
         ...checks.map((c) => h('td', {}, c)),
         h('td', { class: 'note' }, p.last_seen ? fmt(p.last_seen) : 'Ikke innlogget'),
-        h('td', {}, owner ? '' : h('button', { class: 'del', onclick: async () => { await call(`/admin/people/${p.id}`, 'DELETE'); msg.textContent = `Fjernet ${p.name}.`; await load(); } }, 'Fjern')));
+        h('td', {}, owner ? '' : h('button', { class: 'del', onclick: async (ev) => {
+          // To trykk: først «Bekreft», så fjernes personen. Går tilbake etter fem sekunder.
+          const b = ev.currentTarget;
+          if (b.dataset.armed !== '1') {
+            b.dataset.armed = '1'; b.textContent = `Bekreft: fjern ${p.name}`;
+            setTimeout(() => { b.dataset.armed = ''; b.textContent = 'Fjern'; }, 5000);
+            return;
+          }
+          try { await call(`/admin/people/${p.id}`, 'DELETE'); msg.textContent = `Fjernet ${p.name}.`; await load(); } catch (e) { msg.textContent = e.message; }
+        } }, 'Fjern')));
     };
     const email = h('input', { id: 'pemail', type: 'email', required: true, autocomplete: 'off' });
     const pname = h('input', { id: 'pname', maxLength: 80, autocomplete: 'off' });
@@ -192,6 +226,7 @@ async function admin() {
     h('label', { for: 'plevel' }, 'Nivå', plevel), ...pchecks.map((c) => h('label', { class: 'check' }, c, SITES[c.value].name)),
     h('button', { class: 'go' }, 'Gi tilgang'));
     box.replaceChildren(
+      h('datalist', { id: 'rights-list' }, ...Object.keys(RIGHTS).map((r) => h('option', { value: r }, RIGHTS[r])), h('option', { value: 'station:' }, 'Én stasjon (nummeret)')),
       h('div', { class: 'card' }, h('h2', {}, 'Gi tilgang'), add, h('p', { class: 'note' }, 'Adressen lagres ikke, bare en kode av den og en forkortet adresse du kjenner igjen.')),
       h('div', { class: 'card scroll' }, h('h2', {}, 'Brukere'), h('table', {},
         h('tr', {}, ...['Person', 'Nivå', ...d.sites.map((s) => (s === 'status' ? 'Status Avansert' : SITES[s].name)), 'Sist innlogget', ''].map((t) => h('th', {}, t))),
@@ -207,7 +242,17 @@ async function render() {
   try {
     me = await call('/me');
   } catch (e) {
-    $('main').replaceChildren(h('h1', {}, 'Ingen tilgang'), h('p', {}, e.status === 503 ? 'Kan ikke sjekke tilgangen akkurat nå. Prøv igjen om litt.' : 'Kontoen din har ikke tilgang her. Be administratoren om tilgang.'));
+    // Uten innlogging eller tilgang: menyen likevel, og en vei videre
+    try { const m = await import('./shell/v1/shell.js'); await m.mountShell({ part: currentPart(), root: `${BASE}/`, items: [] }); } catch { /* uten meny */ }
+    const out = e.status === 401;
+    $('main').replaceChildren(
+      h('h1', {}, out ? 'Logg inn' : 'Ingen tilgang'),
+      h('p', {}, e.status === 503 ? 'Kan ikke sjekke tilgangen akkurat nå. Prøv igjen om litt.'
+        : out ? 'Konto viser nivået ditt, sidene du har og tokenene dine. Logg inn med Google for å se den.'
+          : 'Kontoen din har ikke tilgang her. Be administratoren om tilgang, eller logg inn med en annen konto.'),
+      h('p', {}, out ? h('a', { class: 'hn-btn primary', href: `${BASE}/api/login` }, 'Logg inn med Google')
+        : h('a', { class: 'hn-btn', href: '/cdn-cgi/access/logout' }, 'Logg ut og bruk en annen konto'), ' ',
+      h('a', { class: 'hn-btn', href: `${BASE}/` }, 'Til forsiden')));
     return;
   }
   await shell();

@@ -21,3 +21,4 @@ form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}label{display:flex;fle
 label.check{flex-direction:row;align-items:center;gap:8px}
 .secret{font:14px var(--mono);background:var(--warn-bg);color:var(--warn);padding:12px;border-radius:10px;overflow-wrap:anywhere;margin:10px 0}
 .badges{display:flex;flex-wrap:wrap;gap:10px}
+.grants-d{margin-top:6px;font-size:14px}.grants-d summary{cursor:pointer;color:var(--link)}.grants ul{margin:6px 0;padding-left:18px}.grants form{margin-top:6px}.grants input{width:150px}

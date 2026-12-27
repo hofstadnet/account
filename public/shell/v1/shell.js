@@ -140,25 +140,23 @@ export function buildMenu({ part, app, root, appRoot, items, parts, me }) {
       { id: 'sok', label: 'Søk', url: new URL('sok', appRoot).href, ico: 'sok' },
     ] }] });
   }
-  if (app) {
-    for (const p of PARTS) {
-      const src = (parts || []).find((x) => x.id === p.id);
-      const its = cleanItems(src?.items).map((i) => ({ ...i, url: new URL(i.href, new URL(`${p.id}/`, root)).href }));
-      if (its.length) sections.push({ head: { text: p.name, logo: p.id, url: new URL(`${p.id}/`, root).href }, groups: groupItems(its) });
-    }
-  } else {
-    // Under app står delen som en seksjon med logo og navn, som på forsiden til app
+  if (onApp) {
+    // Under app: én linje per del (bytteren på PC), og bare menyen til delen man står i
+    sections.push({ head: { text: 'Deler' }, parts: true, groups: [{ name: null, items: PARTS.map((p) => ({ id: p.id, label: p.name, logo: p.id, url: partHref(p.id, { app: true, root: appRoot }), part: p.id === part })) }] });
+  }
+  if (!app) {
+    // Under app står delen som en seksjon med logo og navn
     const cur = onApp ? PARTS.find((p) => p.id === part) : null;
     sections.push({ head: cur ? { text: cur.name, logo: cur.id, url: new URL('./', root).href } : null, groups: groupItems(items.map((i) => ({ ...i, url: new URL(i.href, root).href }))) });
   }
   // Hofstad.NET nederst: de andre delene (på egen adresse bare dem personen har), appen og hofstad.net
   const others = [];
-  if (!app) {
-    for (const p of onApp ? PARTS : visibleParts(me, part)) {
+  if (!onApp) {
+    for (const p of visibleParts(me, part)) {
       if (p.id === part) continue;
-      others.push({ id: p.id, label: p.name, logo: p.id, url: onApp ? partHref(p.id, { app: true, root: appRoot }) : partHref(p.id, { app: false, root }), ext: !onApp });
+      others.push({ id: p.id, label: p.name, logo: p.id, url: partHref(p.id, { app: false, root }), ext: true });
     }
-    if (!onApp && part) others.push({ id: 'app', label: 'Alt samlet', mark: true, url: `${APP}${part}/`, ext: true });
+    if (part) others.push({ id: 'app', label: 'Alt samlet', mark: true, url: `${APP}${part}/`, ext: true });
   }
   const kontoUrl = new URL('konto/', root).href;
   if (me && !sections.some((x) => x.groups.some((g) => g.items.some((i) => i.url === kontoUrl)))) others.push({ id: 'konto', label: 'Konto', ico: 'konto', url: kontoUrl });
@@ -171,7 +169,7 @@ function navLink(i, cls) {
   const a = link(i.url, `${cls}${i.primary ? ' hn-cta' : ''}${i.ext ? ' hn-ext' : ''}`);
   a.append(i.logo ? logo(i.logo) : i.mark ? icon('hofstadnet', { cls: 'hn-mark-s' }) : icon(i.ico || 'pil'), h('span', 'hn-l', i.label));
   if (i.ext) { a.append(icon('ekstern', { cls: 'hn-ext-mark' })); a.rel = 'noopener'; }
-  else if (isActive(i.url)) a.setAttribute('aria-current', 'page');
+  else if (i.part || (i.part === undefined && isActive(i.url))) a.setAttribute('aria-current', i.part ? 'true' : 'page');
   return a;
 }
 
@@ -308,10 +306,10 @@ function nav(el, opts) {
   side.append(list, meCard(me, root));
   // Bunnmenyen på mobil: tre faste plasser og pluss i midten, resten under Mer i de samme gruppene
   const flat = sections.flatMap((s) => s.groups.flatMap((g) => g.items));
-  const own = sections.filter((s) => s.head?.text !== 'Hofstad.NET' && s.head?.text !== 'Felles').flatMap((s) => s.groups.flatMap((g) => g.items));
+  const own = sections.filter((s) => !s.parts && s.head?.text !== 'Hofstad.NET' && s.head?.text !== 'Felles').flatMap((s) => s.groups.flatMap((g) => g.items));
   const primary = own.find((i) => i.primary);
   let slots;
-  if (app) slots = [flat[0], ...PARTS.map((p) => ({ label: p.name, url: new URL(`${p.id}/`, root).href, logo: p.id }))];
+  if (app) slots = flat.slice(0, 2);
   else if (onApp) slots = [flat[0], ...own.filter((i) => i !== primary).slice(0, 2)];
   else slots = own.filter((i) => i !== primary).slice(0, 3);
   const bottom = h('div', 'hn-bottom');
@@ -329,7 +327,18 @@ function nav(el, opts) {
   slots.slice(2).forEach(add);
   const skip = new Set([...slots.map((s) => s.url), primary?.url].filter(Boolean));
   const sheet = h('div', 'hn-sheet'); sheet.hidden = true; sheet.id = 'hn-sheet';
-  sheet.append(...renderSections(sections, 'hn-sheet', skip));
+  // Mer: delene som en rad med logoflisene øverst, så resten
+  const partSec = sections.find((x) => x.parts);
+  if (partSec) {
+    const row = h('div', 'hn-sheet-parts');
+    for (const i of partSec.groups[0].items) {
+      const a = link(i.url, 'hn-sheet-part', logo(i.logo), h('span', null, i.label));
+      if (i.part) a.setAttribute('aria-current', 'true');
+      row.append(a);
+    }
+    sheet.append(row);
+  }
+  sheet.append(...renderSections(sections.filter((x) => !x.parts), 'hn-sheet', skip));
   const m = h('button', 'hn-bottom-a'); m.type = 'button'; m.setAttribute('aria-expanded', 'false'); m.setAttribute('aria-controls', 'hn-sheet');
   m.append(icon('mer'), h('span', null, 'Mer'));
   m.addEventListener('click', () => { sheet.hidden = !sheet.hidden; m.setAttribute('aria-expanded', String(!sheet.hidden)); });

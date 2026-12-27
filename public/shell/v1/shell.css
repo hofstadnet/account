@@ -17,6 +17,7 @@
 .hn-round:hover { background: var(--hover); }
 .hn-theme .hn-i-sun { display: none; } :root[data-theme="light"] .hn-theme .hn-i-sun { display: block; } :root[data-theme="light"] .hn-theme .hn-i-moon { display: none; }
 .hn-konto { text-decoration: none; }
+.hn-login-btn { flex: none; min-height: 38px; border-radius: 999px; padding: 0 16px; }
 
 /* Sidemenyen på PC: som Flyloggs sidemeny. Merket øverst, grupper med overskrift, ikon på hvert punkt, egen knapp for
    hovedhandlingen, Hofstad.NET og kortet med deg nederst. Toppfeltet trengs ikke på PC når sidemenyen finnes. */
@@ -76,14 +77,15 @@
   body.hn-has-side { --hn-top-h: 0px; }
   body.hn-has-side .hn-top { display: none; }
 }
-body.hn-shell main, body.hn-shell [data-hn-main], body.hn-shell > footer { margin-left: var(--hn-side-w); }
+body.hn-has-side main, body.hn-has-side [data-hn-main], body.hn-has-side > footer { margin-left: var(--hn-side-w); }
 
 /* Bunnmenyen på mobil */
 .hn-bottom, .hn-sheet { display: none; }
 @media (max-width: 860px) {
   .hn-nav .hn-side { display: none; }
   body.hn-shell > footer { margin-left: 0; }
-  body.hn-shell main, body.hn-shell [data-hn-main] { margin-left: 0; padding-bottom: calc(var(--hn-bottom-h) + env(safe-area-inset-bottom)); }
+  body.hn-shell main, body.hn-shell [data-hn-main] { margin-left: 0; }
+  body.hn-has-side main, body.hn-has-side [data-hn-main] { padding-bottom: calc(var(--hn-bottom-h) + env(safe-area-inset-bottom)); }
   .hn-switch { display: none; }
   .hn-search { width: 38px; padding: 0; justify-content: center; border-radius: 999px; flex: none; }
   .hn-search input { position: absolute; width: 1px; height: 1px; opacity: 0; }
@@ -128,7 +130,7 @@ body.hn-shell main, body.hn-shell [data-hn-main], body.hn-shell > footer { margi
 /* Finishen fra forsiden til Flylogg, for forsidene og kortene på alle delene. Delene bruker klassene og sletter sine
    egne kopier. */
 .hn-pub { min-height: 100vh; display: flex; flex-direction: column; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
-.hn-pub-main { flex: 1; width: min(1100px, 100%); box-sizing: border-box; margin: 0 auto; padding: clamp(20px, 4vw, 48px) clamp(16px, 4vw, 40px); }
+.hn-pub-main { flex: 1; min-width: 0; max-width: 100%; width: min(1100px, 100%); box-sizing: border-box; margin: 0 auto; padding: clamp(20px, 4vw, 48px) clamp(16px, 4vw, 40px); }
 .hn-hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 420px); gap: clamp(24px, 4vw, 56px); align-items: center; padding: clamp(24px, 5vw, 56px);
   border-radius: 24px; color: #C9D6E2; background: radial-gradient(900px 500px at 85% -20%, #2C6B8C 0%, transparent 60%), radial-gradient(700px 420px at -10% 120%, #3E6E2A 0%, transparent 55%), var(--marine); }
 .hn-hero h1 { margin: 0; color: #fff; font-size: clamp(30px, 4.6vw, 46px); line-height: 1.08; }
@@ -151,3 +153,11 @@ a.hn-card:hover { transform: translateY(-1px); }
 .hn-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; padding: 16px clamp(16px, 4vw, 40px); border-top: 1px solid var(--rule); color: var(--text); font-size: var(--fs-sm); }
 .hn-foot a { color: var(--text); }
 @media (max-width: 760px) { .hn-hero { grid-template-columns: 1fr; } .hn-login { padding: 24px; } }
+/* Utlogget på mobil: bytteren står i toppfeltet med bare logoene, siden det ikke er noen meny */
+@media (max-width: 860px) {
+  body.hn-shell:not(.hn-has-side) .hn-switch { display: flex; margin-left: 4px; }
+  body.hn-shell:not(.hn-has-side) .hn-switch-a { padding: 4px; }
+  body.hn-shell:not(.hn-has-side) .hn-switch-a > span:not(.hn-logo) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  body.hn-shell:not(.hn-has-side) .hn-brand-t, body.hn-shell:not(.hn-has-side) .hn-top .hn-dot { display: none; }
+  body.hn-shell:not(.hn-has-side) .hn-login-btn { padding: 0 12px; }
+}

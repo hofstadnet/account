@@ -80,6 +80,9 @@ Slik tar en del pakken i bruk (Status gjorde det først):
   `mountShell({ underApp: true })` det samme. Menyen til delen man står i, ligger rett under den delen;
   et punkt med id `sok` skjules der, for Felles har søk. På «I dag» vises ingen delmeny. Nivåmerket og Konto krever
   fortsatt innlogging.
+- Utlogget (Konto kjenner ikke personen, eller delen gir ingen menypunkter) vises bare toppfeltet: merket, bytteren med
+  alle tre delene, tema og «Logg inn» til høyre. Ingen sidemeny og ingen bunnmeny. Sidemenyen kommer når innloggingen
+  er bekreftet (`body.hn-has-side`). På mobil viser bytteren da bare logoene.
 
 `v1` i stien er versjonen. Endres noe så sider som bruker v1 brekker, kommer det i `v2/`, og v1 blir stående til alle
 har byttet.

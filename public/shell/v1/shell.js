@@ -101,7 +101,8 @@ function topbar(el, { part, app, root, appRoot, me, search, health }) {
   brand.append(h('span', 'hn-brand-t', onApp ? 'Hofstad.NET' : cur?.name || 'Hofstad.NET'));
   bar.append(brand);
   // Bytteren mellom delene. På app vises alltid alle (de har åpne forsider), ellers de personen har.
-  const parts = onApp ? PARTS : visibleParts(me, part);
+  // Utlogget vises alle delene (de har åpne forsider), innlogget de personen har
+  const parts = onApp || !me ? PARTS : visibleParts(me, part);
   if (parts.length > 1 || onApp) {
     const sw = h('nav', 'hn-switch');
     sw.setAttribute('aria-label', 'Delene');
@@ -125,6 +126,8 @@ function topbar(el, { part, app, root, appRoot, me, search, health }) {
     const k = link(new URL('konto/', root).pathname, 'hn-round', icon('konto'));
     k.setAttribute('aria-label', 'Konto');
     bar.append(k);
+  } else {
+    bar.append(link(new URL('api/login', root).pathname, 'hn-btn primary hn-login-btn', 'Logg inn'));
   }
   el.classList.add('hn-top');
   el.replaceChildren(bar);
@@ -416,10 +419,17 @@ export async function mountShell(opts = {}) {
   const health = typeof opts.health === 'function' ? Promise.resolve().then(opts.health).catch(() => null) : null;
   const base = { part, app, root, appRoot, items, parts: opts.parts, search: opts.search === true, health };
   // Først uten Konto, så siden har toppfelt med en gang. Så på nytt når svaret kommer.
+  // Uten innlogging bare toppfeltet (merket, delene, tema og Logg inn). Sidemenyen og bunnmenyen kommer når
+  // delen gir menypunkter og Konto kjenner personen. Har delen punkter, tegnes menyen med en gang, så innloggede
+  // ikke ser den hoppe inn.
+  const side = (on, me) => {
+    if (!navEl) return;
+    document.body.classList.toggle('hn-has-side', on);
+    if (on) nav(navEl, { ...base, me }); else { navEl.replaceChildren(); navEl.classList.remove('hn-nav'); }
+  };
   if (top) topbar(top, { ...base, me: null });
-  if (navEl) nav(navEl, base);
+  side(!app && items.length > 0, null);
   document.body.classList.add('hn-shell');
-  if (navEl) document.body.classList.add('hn-has-side');
   listenEsc();
   if (!shellListening) {
     shellListening = true;
@@ -429,6 +439,6 @@ export async function mountShell(opts = {}) {
   }
   const me = await loadMe(root);
   if (top && me) topbar(top, { ...base, me });
-  if (navEl && me) nav(navEl, { ...base, me });
+  side(!!me && (app || items.length > 0), me);
   return { me };
 }

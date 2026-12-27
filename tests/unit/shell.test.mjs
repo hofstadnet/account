@@ -41,3 +41,25 @@ test('filene i v1 leveres med CSP, og bare under kjente navn', async () => {
   assert.equal((await get('/konto/shell/v2/tokens.css')).status, 404);
   assert.equal((await get('/konto/shell/v1/fonts/x.ttf')).status, 404);
 });
+
+test('toppfeltet viser bare delene personen har, og menypunktene renskes', async () => {
+  const { visibleParts, cleanItems, partHref } = await import('../../public/shell/v1/shell.js');
+  assert.deepEqual(visibleParts({ sites: ['vaeret'] }, 'status').map((p) => p.id), ['vaeret', 'status']);
+  assert.deepEqual(visibleParts(null, 'flylogg').map((p) => p.id), ['flylogg']);
+  assert.deepEqual(visibleParts({ sites: ['ukjent', 'status'] }, null).map((p) => p.id), ['status']);
+  const items = cleanItems([
+    { label: 'Turer', href: 'turer' }, { label: 'Logg', href: 'logg', primary: true }, { label: 'To', href: 'to', primary: true },
+    { label: 'Ut', href: 'https://example.invalid/' }, { label: 'Ut2', href: '//example.invalid/' }, { label: 'JS', href: 'javascript:alert(1)' },
+    { label: '', href: 'tom' }, { label: 'Ikon', href: 'i', icon: 'status' }, { label: 'Feil ikon', href: 'f', icon: '<svg>' },
+    ...Array.from({ length: 10 }, (_, i) => ({ label: `P${i}`, href: `p${i}` })),
+  ]);
+  assert.equal(items.length, 8);
+  assert.deepEqual(items.filter((i) => i.primary).map((i) => i.label), ['Logg']);
+  assert.ok(!items.some((i) => /^(Ut|Ut2|JS)$/.test(i.label)));
+  assert.equal(items.find((i) => i.label === 'Ikon').ico, 'status');
+  assert.equal(items.find((i) => i.label === 'Feil ikon').ico, null);
+  const root = new URL('https://app.example.invalid/');
+  assert.equal(partHref('vaeret', { app: true, root }), 'https://app.example.invalid/vaeret/');
+  assert.equal(partHref('status', { app: false, root }), 'https://status.hofstad.net/');
+  assert.equal(partHref('ukjent', { app: true, root }), null);
+});

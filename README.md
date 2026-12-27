@@ -70,7 +70,7 @@ Slik tar en del pakken i bruk (Status gjorde det først):
   `import('./konto/shell/v1/shell.js').then((m) => m.mountShell?.({ part, items, health })).catch(() => {})`.
 - Menypunktene er `{ id, label, href, icon, group, primary }` (som `api/produkt/v1/meny`): høyst 12, `icon` er et navn
   fra `icons.js`, `group` er overskriften (høyst 30 tegn), og punkter uten `group` står øverst uten overskrift. Ett punkt
-  kan ha `primary`. Siden skal ikke i tillegg ha en fanerad med de samme valgene.
+  kan ha `primary`. Punkter med `tab: true` står i bunnmenyen på mobil (høyst tre, ellers de første). Siden skal ikke i tillegg ha en fanerad med de samme valgene.
 - Aktivt menypunkt følges ved `hashchange` og `popstate`. På delens egen adresse står delens logo øverst til venstre.
   Under app.hofstad.net (også når en del står under `/<del>/`) står Hofstad.NET-merket med lenke til forsiden på app,
   bytteren viser alltid alle tre delene (de har åpne forsider), og menyen har «Felles» (I dag, og Søk der det ikke er

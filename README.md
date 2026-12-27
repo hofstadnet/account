@@ -52,7 +52,7 @@ skallet og delene står i `docs/produkt.md` i hofstadnet/app.
 |---|---|
 | `tokens.css` | Fargene (mørk som standard, lys med `data-theme="light"`), skriftene Inter og Inter Tight, bakgrunnen fra forsidene (`body.hn`) og stilen til ikonene |
 | `icons.js` | `icon(navn)` og `logo(del)`: Hofstad.NET-merket, logoene til Været, Flylogg og Status, og ikonene til toppfeltet og menyen. Bygd med `createElementNS` |
-| `shell.js`, `shell.css` | `mountShell()`: toppfeltet (merket, bytter mellom delene personen har, søk bare på app, driftsprikk, nivåmerket, tema og Konto) og menyen (sidemeny på PC, bunnmeny med pluss og Mer på mobil). Siden har `<header data-hn-top>` og `<nav data-hn-nav>` og gir sine egne menypunkter; på en dels egen adresse lenker menyen til appen |
+| `shell.js`, `shell.css` | `mountShell()`: menyen og toppfeltet. På PC en sidemeny som Flyloggs: merket og driftsprikken øverst, punktene med ikon i grupper, hovedhandlingen som egen knapp, gruppen Hofstad.NET med de andre delene, og nederst et kort med navn, nivåmerke, tema og Logg ut. Toppfeltet vises da ikke (`--hn-top-h` blir 0). På mobil toppfeltet (merket, driftsprikk, nivåmerke, tema, Konto) og en bunnmeny med tre punkter, pluss for hovedhandlingen og Mer med resten i de samme gruppene. `shell.css` har også finishen fra forsiden til Flylogg: `hn-pub`, `hn-pub-main`, `hn-hero`, `hn-lead`, `hn-login`, `hn-features`, `hn-feature`, `hn-card`, `hn-btn` (`primary`) og `hn-foot` |
 | `fonts/` | Skriftene, kopiert fra npm av `npm run build` (`scripts/vendor.mjs`), ikke i git |
 
 Slik tar en del pakken i bruk (Status gjorde det først):
@@ -65,9 +65,13 @@ Slik tar en del pakken i bruk (Status gjorde det først):
 - Last `shell.js` med dynamisk import og sjekk at `mountShell` finnes, for siden gir `export {}` når Konto svikter, og
   da ville en statisk import stoppe hele modulen:
   `import('./konto/shell/v1/shell.js').then((m) => m.mountShell?.({ part, items, health })).catch(() => {})`.
+- Menypunktene er `{ id, label, href, icon, group, primary }` (som `api/produkt/v1/meny`): høyst 12, `icon` er et navn
+  fra `icons.js`, `group` er overskriften (høyst 30 tegn), og punkter uten `group` står øverst uten overskrift. Ett punkt
+  kan ha `primary`. Siden skal ikke i tillegg ha en fanerad med de samme valgene.
 - Aktivt menypunkt følges ved `hashchange` og `popstate`. På delens egen adresse står delens logo øverst til venstre.
   Under app.hofstad.net (også når en del står under `/<del>/`) står Hofstad.NET-merket med lenke til forsiden på app,
-  bytteren viser alltid alle tre delene (de har åpne forsider), og menyen har «I dag». Nivåmerket og Konto krever
+  bytteren viser alltid alle tre delene (de har åpne forsider), og menyen har «Felles» (I dag og Søk) og delens punkter under
+  delens logo og navn. Nivåmerket og Konto krever
   fortsatt innlogging.
 
 `v1` i stien er versjonen. Endres noe så sider som bruker v1 brekker, kommer det i `v2/`, og v1 blir stående til alle

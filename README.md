@@ -52,6 +52,7 @@ skallet og delene står i `docs/produkt.md` i hofstadnet/app.
 |---|---|
 | `tokens.css` | Fargene (mørk som standard, lys med `data-theme="light"`), skriftene Inter og Inter Tight, bakgrunnen fra forsidene (`body.hn`) og stilen til ikonene |
 | `icons.js` | `icon(navn)` og `logo(del)`: Hofstad.NET-merket, logoene til Været, Flylogg og Status, og ikonene til toppfeltet og menyen. Bygd med `createElementNS` |
+| `shell.js`, `shell.css` | `mountShell()`: toppfeltet (merket, bytter mellom delene personen har, søk bare på app, driftsprikk, nivåmerket, tema og Konto) og menyen (sidemeny på PC, bunnmeny med pluss og Mer på mobil). Siden har `<header data-hn-top>` og `<nav data-hn-nav>` og gir sine egne menypunkter; på en dels egen adresse lenker menyen til appen |
 | `fonts/` | Skriftene, kopiert fra npm av `npm run build` (`scripts/vendor.mjs`), ikke i git |
 
 `v1` i stien er versjonen. Endres noe så sider som bruker v1 brekker, kommer det i `v2/`, og v1 blir stående til alle

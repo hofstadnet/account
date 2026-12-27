@@ -46,8 +46,8 @@
     linear-gradient(180deg, var(--bg-2), var(--bg) 420px);
 }
 body.hn { margin: 0; background: var(--hn-backdrop); background-attachment: fixed; color: var(--text); font: 400 15px/1.5 var(--body); }
-body.hn h1, body.hn h2, body.hn h3 { font-family: var(--display); color: var(--ink); letter-spacing: -.01em; }
-body.hn a { color: var(--link); }
+body.hn :where(h1, h2, h3) { font-family: var(--display); color: var(--ink); letter-spacing: -.01em; }
+:where(body.hn) a { color: var(--link); }
 body.hn :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* Ikonene fra icons.js */

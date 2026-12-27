@@ -63,3 +63,11 @@ test('toppfeltet viser bare delene personen har, og menypunktene renskes', async
   assert.equal(partHref('status', { app: false, root }), 'https://status.hofstad.net/');
   assert.equal(partHref('ukjent', { app: true, root }), null);
 });
+
+test('under app.hofstad.net gjelder appens forside og alle delene', async () => {
+  const { onAppHost } = await import('../../public/shell/v1/shell.js');
+  assert.equal(onAppHost({ hostname: 'app.hofstad.net' }), true);
+  assert.equal(onAppHost({ hostname: 'app.localhost' }), true);
+  assert.equal(onAppHost({ hostname: 'status.hofstad.net' }), false);
+  assert.equal(onAppHost({ hostname: 'wrapp.hofstad.net' }), false);
+});

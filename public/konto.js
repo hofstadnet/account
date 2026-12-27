@@ -61,18 +61,44 @@ function view() {
   return 'konto';
 }
 
-function shell() {
-  $('sites').replaceChildren(...Object.entries(SITES)
-    .filter(([id]) => id === 'status' || me.sites.includes(id))
-    .map(([, s]) => h('a', { href: s.url }, s.name)));
-  $('me').replaceChildren(h('span', {}, me.name), levelBadge(me.level.id, me.level.name),
-    h('a', { href: '/cdn-cgi/access/logout', class: 'note', onclick: () => { document.cookie = 'hn_innlogget=; Max-Age=0; Path=/; Domain=hofstad.net; Secure; SameSite=Lax'; } }, 'Logg ut'));
-  const tabs = [['konto', 'Kontoen min', '/konto/']];
-  if (me.rights.includes('api') || me.rights.includes('mcp')) tabs.push(['tokener', 'Tokener', '/konto/tokener']);
-  if (me.admin) tabs.push(['admin', 'Admin', '/konto/admin']);
-  const v = view();
-  $('tabs').replaceChildren(...tabs.map(([id, name, path]) => h('a', { href: BASE + path, 'aria-current': id === v ? 'page' : null }, name)));
+// Menyen fra fellespakken: Konto sine valg øverst, så delens egne punkter når delen gir dem (api/produkt/v1/meny).
+// Siden har ingen egen fanerad. Delen finnes fra verten (eller stien under app.hofstad.net).
+const HOSTS = { flights: 'flylogg', wx: 'vaeret', status: 'status' };
+function currentPart() {
+  if (/^app\./.test(location.hostname)) return BASE.replace(/^\//, '') || null;
+  return HOSTS[location.hostname.split('.')[0]] || null;
 }
+async function partItems() {
+  try {
+    const r = await fetch(`${BASE}/api/produkt/v1/meny`, { credentials: 'same-origin', redirect: 'manual', headers: { Accept: 'application/json' } });
+    if (!r.ok) return [];
+    const d = await r.json();
+    return Array.isArray(d?.items) ? d.items : [];
+  } catch { return []; }
+}
+async function shell() {
+  const items = [{ id: 'konto', label: 'Kontoen min', href: 'konto/', icon: 'konto', group: 'Konto' }];
+  if (me.rights.includes('api') || me.rights.includes('mcp')) items.push({ id: 'tokener', label: 'Tokener', href: 'konto/tokener', icon: 'nokkel', group: 'Konto' });
+  if (me.admin) items.push({ id: 'admin', label: 'Admin', href: 'konto/admin', icon: 'skjold', group: 'Konto' });
+  const own = (await partItems()).filter((i) => !String(i?.href || '').startsWith('konto'));
+  try {
+    const m = await import('./shell/v1/shell.js');
+    await m.mountShell({ part: currentPart(), root: `${BASE}/`, items: [...items, ...own.map((i) => ({ ...i, primary: false }))] });
+
+  } catch { /* uten meny virker siden fortsatt */ }
+}
+
+// Logg ut i menyen: ta også bort merket for felles innlogging, som før
+document.addEventListener('click', (e) => {
+  if (e.target.closest?.('a[href="/cdn-cgi/access/logout"]')) document.cookie = 'hn_innlogget=; Max-Age=0; Path=/; Domain=hofstad.net; Secure; SameSite=Lax';
+});
+
+// Temaknappen i toppfeltet på mobil: siden har ikke theme.js, så fellespakken gjør byttet
+document.addEventListener('click', async (e) => {
+  if (!e.target.closest?.('[data-theme-toggle]')) return;
+  const m = await import('./shell/v1/shell.js');
+  m.setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+});
 
 function konto() {
   return [
@@ -184,7 +210,7 @@ async function render() {
     $('main').replaceChildren(h('h1', {}, 'Ingen tilgang'), h('p', {}, e.status === 503 ? 'Kan ikke sjekke tilgangen akkurat nå. Prøv igjen om litt.' : 'Kontoen din har ikke tilgang her. Be administratoren om tilgang.'));
     return;
   }
-  shell();
+  await shell();
   const v = view();
   try {
     $('main').replaceChildren(...(v === 'tokener' ? await tokener() : v === 'admin' ? await admin() : konto()));

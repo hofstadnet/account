@@ -131,14 +131,14 @@ function topbar(el, { part, app, root, appRoot, me, search, health }) {
 }
 
 /** Menyen som data: seksjoner med valgfri overskrift (delens logo og navn på app), og grupper inni dem. */
-export function buildMenu({ part, app, root, appRoot, items, parts, me }) {
+export function buildMenu({ part, app, root, appRoot, items, me, search }) {
   const onApp = app || !!appRoot;
   const sections = [];
   if (onApp) {
-    sections.push({ head: { text: 'Felles' }, groups: [{ name: null, items: [
-      { id: 'idag', label: 'I dag', url: appRoot.href, ico: 'idag' },
-      { id: 'sok', label: 'Søk', url: new URL('sok', appRoot).href, ico: 'sok' },
-    ] }] });
+    // Søk står som felt på forsiden til app, ellers som punkt
+    const felles = [{ id: 'idag', label: 'I dag', url: appRoot.href, ico: 'idag' }];
+    if (!(app && search)) felles.push({ id: 'sok', label: 'Søk', url: new URL('sok', appRoot).href, ico: 'sok' });
+    sections.push({ head: { text: 'Felles' }, groups: [{ name: null, items: felles }] });
   }
   if (onApp) {
     // Under app: én linje per del (bytteren på PC), og bare menyen til delen man står i
@@ -146,8 +146,10 @@ export function buildMenu({ part, app, root, appRoot, items, parts, me }) {
   }
   if (!app) {
     // Under app står delen som en seksjon med logo og navn
-    const cur = onApp ? PARTS.find((p) => p.id === part) : null;
-    sections.push({ head: cur ? { text: cur.name, logo: cur.id, url: new URL('./', root).href } : null, groups: groupItems(items.map((i) => ({ ...i, url: new URL(i.href, root).href }))) });
+    // Under app ligger delens meny rett under delen i Deler (sidemenyen) og under flisene (Mer), uten egen overskrift.
+    // Delens eget søk skjules der, for Felles har søk.
+    const its = (onApp ? items.filter((i) => i.id !== 'sok') : items).map((i) => ({ ...i, url: new URL(i.href, root).href }));
+    sections.push({ head: null, under: onApp ? part : null, groups: groupItems(its) });
   }
   // Hofstad.NET nederst: de andre delene (på egen adresse bare dem personen har), appen og hofstad.net
   const others = [];
@@ -184,6 +186,7 @@ function renderSections(sections, cls, skip = new Set()) {
   const out = [];
   for (const s of sections) {
     const sec = h('div', s.head?.logo ? `${cls}-s ${cls}-s-part` : `${cls}-s`);
+    if (s.parts) sec.dataset.parts = '1';
     const kids = [];
     for (const g of s.groups) {
       const its = g.items.filter((i) => !skip.has(i.url));
@@ -302,7 +305,16 @@ function nav(el, opts) {
   side.append(head);
   if (opts.search && onApp) side.append(searchForm(appRoot));
   const list = h('div', 'hn-side-list');
-  list.append(...renderSections(sections, 'hn-side'));
+  const nested = sections.find((x) => x.under);
+  for (const el of renderSections(sections.filter((x) => !x.under), 'hn-side')) {
+    list.append(el);
+    if (nested && el.dataset.parts) {
+      const cur = [...el.querySelectorAll('a[aria-current="true"]')][0];
+      const box = h('div', 'hn-side-nested');
+      box.append(...renderSections([nested], 'hn-side'));
+      if (cur) cur.after(box); else el.append(box);
+    }
+  }
   side.append(list, meCard(me, root));
   // Bunnmenyen på mobil: tre faste plasser og pluss i midten, resten under Mer i de samme gruppene
   const flat = sections.flatMap((s) => s.groups.flatMap((g) => g.items));

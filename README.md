@@ -73,8 +73,9 @@ Slik tar en del pakken i bruk (Status gjorde det først):
   kan ha `primary`. Siden skal ikke i tillegg ha en fanerad med de samme valgene.
 - Aktivt menypunkt følges ved `hashchange` og `popstate`. På delens egen adresse står delens logo øverst til venstre.
   Under app.hofstad.net (også når en del står under `/<del>/`) står Hofstad.NET-merket med lenke til forsiden på app,
-  bytteren viser alltid alle tre delene (de har åpne forsider), og menyen har «Felles» (I dag og Søk), «Deler» med én linje
-  per del (bytteren på PC) og bare menyen til delen man står i, under delens logo og navn. På «I dag» vises ingen delmeny. Nivåmerket og Konto krever
+  bytteren viser alltid alle tre delene (de har åpne forsider), og menyen har «Felles» (I dag, og Søk der det ikke er
+  søkefelt) og «Deler» med én linje per del (bytteren på PC). Menyen til delen man står i, ligger rett under den delen;
+  et punkt med id `sok` skjules der, for Felles har søk. På «I dag» vises ingen delmeny. Nivåmerket og Konto krever
   fortsatt innlogging.
 
 `v1` i stien er versjonen. Endres noe så sider som bruker v1 brekker, kommer det i `v2/`, og v1 blir stående til alle

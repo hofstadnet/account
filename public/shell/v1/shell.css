@@ -44,6 +44,8 @@
 .hn-side-a[aria-current="page"] { background: var(--side-on); color: var(--side-on-t); box-shadow: 0 6px 16px -8px rgb(18 53 74 / .7); }
 .hn-side-a[aria-current="page"] > .hn-ico { stroke: var(--side-on-ico); opacity: 1; }
 .hn-side-a[aria-current="true"] { background: var(--hover); color: var(--ink); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
+.hn-side-nested { margin: 2px 0 6px 14px; padding-left: 8px; border-left: 1px solid var(--rule); }
+.hn-side-nested .hn-side-s { gap: 1px; }
 .hn-side-a.hn-cta { margin: 4px 0; font-weight: 600; background: var(--lime); color: var(--marine); }
 .hn-side-a.hn-cta:hover { filter: brightness(.96); }
 :root:not([data-theme="light"]) .hn-side-a.hn-cta { background: transparent; color: var(--lime); box-shadow: inset 0 0 0 1.5px rgb(200 242 56 / .45); }

@@ -70,7 +70,7 @@ export function icon(name, { label = '', cls = '' } = {}) {
 /** Logoen til en del: ikonet i et rundt felt med delens farge. */
 export function logo(name, label = '') {
   const s = document.createElement('span');
-  s.className = 'hn-logo';
+  s.className = `hn-logo hn-logo-${name}`;
   s.append(icon(name, { label }));
   return s;
 }

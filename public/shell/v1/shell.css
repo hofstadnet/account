@@ -36,9 +36,9 @@
 .hn-side-g { font: 600 11px/1 var(--body); text-transform: uppercase; letter-spacing: .08em; color: var(--soft); padding: 14px 12px 6px; }
 .hn-side-s-part .hn-side-g { font-size: 10px; padding: 10px 12px 4px 42px; opacity: .85; }
 .hn-side-a { display: flex; align-items: center; gap: 11px; padding: 8px 12px; border-radius: 10px; color: var(--text); text-decoration: none; font: 500 14px/1.25 var(--body); transition: background .15s, color .15s; }
-.hn-side-a .hn-ico { width: 18px; height: 18px; stroke-width: 1.8; opacity: .9; }
+.hn-side-a > .hn-ico { width: 18px; height: 18px; stroke-width: 1.8; opacity: .9; }
 .hn-side-a .hn-logo { width: 20px; height: 20px; border-radius: 6px; }
-.hn-side-a .hn-logo .hn-ico { width: 13px; height: 13px; stroke-width: 2.6; opacity: 1; }
+.hn-side-a .hn-logo .hn-ico { width: 13px; height: 13px; }
 .hn-side-a .hn-mark-s { width: 20px; height: 20px; border-radius: 6px; opacity: 1; }
 .hn-side-a:hover { background: var(--hover); color: var(--ink); }
 .hn-side-a[aria-current="page"] { background: var(--side-on); color: var(--side-on-t); box-shadow: 0 6px 16px -8px rgb(18 53 74 / .7); }
@@ -90,7 +90,7 @@ body.hn-shell main, body.hn-shell [data-hn-main], body.hn-shell > footer { margi
   .hn-sheet-s-part .hn-sheet-g { font-size: 10px; padding: 8px 12px 4px 44px; }
   .hn-bottom { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; height: var(--hn-bottom-h); padding: 0 6px env(safe-area-inset-bottom); background: var(--top); border-top: 1px solid var(--top-line); backdrop-filter: blur(12px); align-items: center; justify-content: space-around; }
   .hn-bottom-a { flex: 1; display: grid; justify-items: center; gap: 3px; padding: 6px 2px; color: var(--soft); text-decoration: none; font: 500 11px/1 var(--body); background: none; border: 0; cursor: pointer; }
-  .hn-bottom-a .hn-ico { width: 22px; height: 22px; stroke-width: 1.8; }
+  .hn-bottom-a > .hn-ico { width: 22px; height: 22px; stroke-width: 1.8; }
   .hn-bottom-a[aria-current="page"] { color: var(--ink); }
   .hn-bottom-a[aria-current="page"] > .hn-ico { color: var(--primary); }
   :root:not([data-theme="light"]) .hn-bottom-a[aria-current="page"] > .hn-ico { color: var(--lime); }
@@ -98,8 +98,8 @@ body.hn-shell main, body.hn-shell [data-hn-main], body.hn-shell > footer { margi
   .hn-bottom-plus .hn-ico { width: 24px; height: 24px; stroke-width: 2.4; }
   .hn-sheet:not([hidden]) { display: grid; gap: 2px; max-height: calc(100vh - var(--hn-bottom-h) - 80px); overflow-y: auto; position: fixed; left: 8px; right: 8px; bottom: calc(var(--hn-bottom-h) + 8px + env(safe-area-inset-bottom)); z-index: 41; padding: 8px; border-radius: var(--R); background: var(--surface); border: 1px solid var(--rule); box-shadow: var(--shadow-hi); }
   .hn-sheet-a { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 10px; color: var(--ink); text-decoration: none; font: 500 15px/1.2 var(--body); }
-  .hn-sheet-a .hn-ico { width: 20px; height: 20px; stroke-width: 1.8; color: var(--text); }
-  .hn-sheet-a .hn-logo { width: 22px; height: 22px; border-radius: 7px; } .hn-sheet-a .hn-logo .hn-ico { width: 14px; height: 14px; stroke-width: 2.6; color: inherit; }
+  .hn-sheet-a > .hn-ico { width: 20px; height: 20px; stroke-width: 1.8; color: var(--text); }
+  .hn-sheet-a .hn-logo { width: 22px; height: 22px; border-radius: 7px; } .hn-sheet-a .hn-logo .hn-ico { width: 14px; height: 14px; color: inherit; }
   .hn-sheet-a .hn-mark-s { width: 22px; height: 22px; border-radius: 7px; }
   .hn-sheet-a:hover { background: var(--hover); }
   .hn-sheet-a[aria-current="page"] { background: var(--side-on); color: var(--side-on-t); }

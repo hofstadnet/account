@@ -65,8 +65,10 @@ Slik tar en del pakken i bruk (Status gjorde det først):
 - Last `shell.js` med dynamisk import og sjekk at `mountShell` finnes, for siden gir `export {}` når Konto svikter, og
   da ville en statisk import stoppe hele modulen:
   `import('./konto/shell/v1/shell.js').then((m) => m.mountShell?.({ part, items, health })).catch(() => {})`.
-- Aktivt menypunkt følges ved `hashchange` og `popstate`. På delens egen adresse står delens logo øverst til venstre,
-  på app Hofstad.NET-merket.
+- Aktivt menypunkt følges ved `hashchange` og `popstate`. På delens egen adresse står delens logo øverst til venstre.
+  Under app.hofstad.net (også når en del står under `/<del>/`) står Hofstad.NET-merket med lenke til forsiden på app,
+  bytteren viser alltid alle tre delene (de har åpne forsider), og menyen har «I dag». Nivåmerket og Konto krever
+  fortsatt innlogging.
 
 `v1` i stien er versjonen. Endres noe så sider som bruker v1 brekker, kommer det i `v2/`, og v1 blir stående til alle
 har byttet.

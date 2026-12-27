@@ -74,30 +74,32 @@ async function loadMe(root) {
   } catch { return null; }
 }
 
-function topbar(el, { part, app, root, me, search, health }) {
+function topbar(el, { part, app, root, appRoot, me, search, health }) {
   const cur = PARTS.find((p) => p.id === part);
   const bar = h('div', 'hn-top-in');
-  // Merket og navnet på delen
-  const brand = link(app ? root.href : new URL('./', root).href, 'hn-brand', app || !cur ? icon('hofstadnet') : logo(cur.id));
-  brand.setAttribute('aria-label', app ? 'Hofstad.NET, I dag' : `${cur?.name || 'Hofstad.NET'}, forsiden`);
-  brand.append(h('span', 'hn-brand-t', app ? 'Hofstad.NET' : cur?.name || 'Hofstad.NET'));
+  // Merket: på app.hofstad.net (skallet eller en del under det) Hofstad.NET-merket til forsiden på app, ellers delens
+  // logo og navn til delens forside
+  const onApp = !!appRoot;
+  const brand = onApp ? link(appRoot.href, 'hn-brand', icon('hofstadnet')) : link(new URL('./', root).href, 'hn-brand', cur ? logo(cur.id) : icon('hofstadnet'));
+  brand.setAttribute('aria-label', onApp ? 'Hofstad.NET, I dag' : `${cur?.name || 'Hofstad.NET'}, forsiden`);
+  brand.append(h('span', 'hn-brand-t', onApp ? 'Hofstad.NET' : cur?.name || 'Hofstad.NET'));
   bar.append(brand);
-  // Bytteren mellom delene
-  const parts = visibleParts(me, part);
-  if (parts.length > 1 || app) {
+  // Bytteren mellom delene. På app vises alltid alle (de har åpne forsider), ellers de personen har.
+  const parts = onApp ? PARTS : visibleParts(me, part);
+  if (parts.length > 1 || onApp) {
     const sw = h('nav', 'hn-switch');
     sw.setAttribute('aria-label', 'Delene');
     for (const p of parts) {
-      const a = link(partHref(p.id, { app, root }), 'hn-switch-a', logo(p.id), h('span', null, p.name));
+      const a = link(onApp ? partHref(p.id, { app: true, root: appRoot }) : partHref(p.id, { app: false, root }), 'hn-switch-a', logo(p.id), h('span', null, p.name));
       if (p.id === part) a.setAttribute('aria-current', 'page');
       sw.append(a);
     }
     bar.append(sw);
   }
   bar.append(h('span', 'hn-grow'));
-  if (search && app) {
+  if (search && onApp) {
     const f = h('form', 'hn-search');
-    f.action = new URL('sok', root).pathname; f.method = 'get'; f.setAttribute('role', 'search');
+    f.action = new URL('sok', appRoot).pathname; f.method = 'get'; f.setAttribute('role', 'search');
     const i = h('input'); i.type = 'search'; i.name = 'q'; i.placeholder = 'Søk i sted, stasjon, tur'; i.minLength = 2; i.setAttribute('aria-label', 'Søk');
     f.append(icon('sok'), i);
     bar.append(f);
@@ -144,17 +146,18 @@ function navLink(i, cls) {
 }
 
 function nav(el, opts) {
-  const { app, root, part } = opts;
+  const { app, root, part, appRoot } = opts;
+  const underApp = !app && !!appRoot;
   const { groups } = navItems(opts);
   const side = h('div', 'hn-side');
-  if (app) side.append(link(root.href, 'hn-side-a', icon('idag'), h('span', null, 'I dag')));
+  if (app || underApp) side.append(link((appRoot || root).href, 'hn-side-a', icon('idag'), h('span', null, 'I dag')));
   for (const g of groups) {
     const sec = h('div', 'hn-side-g');
     if (app) sec.append(h('div', 'hn-side-h', g.name));
     for (const i of g.items) sec.append(navLink(i, 'hn-side-a'));
     side.append(sec);
   }
-  if (!app) {
+  if (!app && !underApp) {
     const p = PARTS.find((x) => x.id === part);
     if (p) side.append(link(`${APP}${p.id}/`, 'hn-side-a hn-side-app', icon('hofstadnet'), h('span', null, 'Åpne i Hofstad.NET')));
   }
@@ -167,10 +170,13 @@ function nav(el, opts) {
   if (app) {
     slots.push({ label: 'I dag', url: root.href, ico: 'idag' });
     for (const g of groups.slice(0, 2)) slots.push({ label: g.name, url: g.items[0].url, ico: g.id });
+  } else if (underApp) {
+    slots.push({ label: 'I dag', url: appRoot.href, ico: 'idag' });
+    for (const i of rest.slice(0, 1)) slots.push(i);
   } else {
     for (const i of rest.slice(0, 2)) slots.push(i);
   }
-  const more = app ? rest : rest.slice(2);
+  const more = app ? rest : rest.slice(underApp ? 1 : 2);
   const add = (s) => { const a = link(s.url, 'hn-bottom-a', icon(s.ico || 'pil'), h('span', null, s.label)); if (isActive(s.url)) a.setAttribute('aria-current', 'page'); bottom.append(a); };
   slots.slice(0, 2).forEach(add);
   if (primary) { const a = link(primary.url, 'hn-bottom-plus', icon('pluss')); a.setAttribute('aria-label', primary.label); bottom.append(a); }
@@ -184,7 +190,12 @@ function nav(el, opts) {
       for (const i of gi) sheet.append(navLink(i, 'hn-sheet-a'));
     }
   } else for (const i of more) sheet.append(navLink(i, 'hn-sheet-a'));
-  if (!app && part) sheet.append(link(`${APP}${part}/`, 'hn-sheet-a', h('span', null, 'Åpne i Hofstad.NET')));
+  if (underApp) {
+    // Bytteren finnes ikke på mobil, så delene står her
+    sheet.append(h('div', 'hn-sheet-h', 'Delene'));
+    for (const p of PARTS) sheet.append(link(partHref(p.id, { app: true, root: appRoot }), 'hn-sheet-a', h('span', null, p.name)));
+  }
+  else if (!app && part) sheet.append(link(`${APP}${part}/`, 'hn-sheet-a', h('span', null, 'Åpne i Hofstad.NET')));
   const m = h('button', 'hn-bottom-a'); m.type = 'button'; m.setAttribute('aria-expanded', 'false'); m.setAttribute('aria-controls', 'hn-sheet');
   m.append(icon('mer'), h('span', null, 'Mer'));
   m.addEventListener('click', () => { sheet.hidden = !sheet.hidden; m.setAttribute('aria-expanded', String(!sheet.hidden)); });
@@ -197,6 +208,9 @@ function nav(el, opts) {
 
 let shellListening = false;
 
+/** Står siden under app.hofstad.net (eller app.<noe> lokalt og i prøver)? */
+export function onAppHost(loc) { return /^app\./.test(loc?.hostname || ''); }
+
 /** Bygger toppfeltet og menyen. Gir { me } når Konto har svart. */
 export async function mountShell(opts = {}) {
   const root = opts.root ? new URL(opts.root, location.href) : rootOf(import.meta.url);
@@ -205,7 +219,9 @@ export async function mountShell(opts = {}) {
   const items = cleanItems(opts.items);
   const top = document.querySelector('[data-hn-top]');
   const navEl = document.querySelector('[data-hn-nav]');
-  const base = { part, app, root, items, parts: opts.parts, search: opts.search === true, health: opts.health };
+  // På app.hofstad.net: roten til skallet, både i skallet selv og når en del står under /<del>/
+  const appRoot = app ? root : onAppHost(location) ? new URL('/', location.origin) : null;
+  const base = { part, app, root, appRoot, items, parts: opts.parts, search: opts.search === true, health: opts.health };
   // Først uten Konto, så siden har toppfelt med en gang. Så på nytt når svaret kommer.
   if (top) topbar(top, { ...base, me: null });
   if (navEl) nav(navEl, base);

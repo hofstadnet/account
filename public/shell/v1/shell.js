@@ -58,7 +58,7 @@ export function cleanItems(items) {
     if (p) primary = true;
     const g = typeof it.group === 'string' ? it.group : typeof it.group?.label === 'string' ? it.group.label : '';
     out.push({ id: String(it.id || it.href).slice(0, 40), label: it.label.trim().slice(0, 40), href: it.href, primary: p,
-      ico: ICONS.includes(it.icon) ? it.icon : null, group: g.trim().slice(0, 30) || null });
+      ico: ICONS.includes(it.icon) ? it.icon : null, group: g.trim().slice(0, 30) || null, tab: it.tab === true });
   }
   return out;
 }
@@ -165,6 +165,13 @@ export function buildMenu({ part, app, root, appRoot, items, me, search }) {
   others.push({ id: 'blogg', label: 'hofstad.net', ico: 'hjem', url: 'https://hofstad.net/', ext: true });
   sections.push({ head: { text: 'Hofstad.NET' }, groups: [{ name: null, items: others }] });
   return sections;
+}
+
+/** Punktene i bunnmenyen: de med tab først (høyst n), fylt opp med de første, i menyens rekkefølge. */
+export function pickTabs(items, n) {
+  const pick = new Set(items.filter((i) => i.tab).slice(0, n));
+  for (const i of items) { if (pick.size >= n) break; pick.add(i); }
+  return items.filter((i) => pick.has(i));
 }
 
 function navLink(i, cls) {
@@ -322,8 +329,8 @@ function nav(el, opts) {
   const primary = own.find((i) => i.primary);
   let slots;
   if (app) slots = flat.slice(0, 2);
-  else if (onApp) slots = [flat[0], ...own.filter((i) => i !== primary).slice(0, 2)];
-  else slots = own.filter((i) => i !== primary).slice(0, 3);
+  else if (onApp) slots = [flat[0], ...pickTabs(own.filter((i) => i !== primary), 2)];
+  else slots = pickTabs(own.filter((i) => i !== primary), 3);
   const bottom = h('div', 'hn-bottom');
   const add = (s) => {
     const a = link(s.url, 'hn-bottom-a', s.logo ? logo(s.logo) : icon(s.ico || 'pil'), h('span', null, s.label));

@@ -69,6 +69,14 @@ test('toppfeltet viser bare delene personen har, og menypunktene renskes', async
   assert.equal(partHref('ukjent', { app: true, root }), null);
 });
 
+test('bunnmenyen tar punktene med tab, fylt opp med de første', async () => {
+  const { pickTabs } = await import('../../public/shell/v1/shell.js');
+  const it = ['Oversikt', 'Turer', 'Utstyr', 'Dag', 'Klubb'].map((label) => ({ label, tab: label === 'Turer' || label === 'Dag' }));
+  assert.deepEqual(pickTabs(it, 3).map((i) => i.label), ['Oversikt', 'Turer', 'Dag']);
+  assert.deepEqual(pickTabs(it.map((i) => ({ ...i, tab: false })), 3).map((i) => i.label), ['Oversikt', 'Turer', 'Utstyr']);
+  assert.deepEqual(pickTabs(it, 2).map((i) => i.label), ['Turer', 'Dag']);
+});
+
 test('under app.hofstad.net gjelder appens forside og alle delene', async () => {
   const { onAppHost } = await import('../../public/shell/v1/shell.js');
   assert.equal(onAppHost({ hostname: 'app.hofstad.net' }), true);

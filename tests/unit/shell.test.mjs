@@ -1,0 +1,43 @@
+// Fellespakken: ikonene bygges uten HTML fra tekst, og filene leveres bare under kjente navn.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { handle } from '../../src/http.js';
+
+// En liten DOM for ikonene
+const mk = (tag) => ({ tag, attrs: {}, kids: [], className: '', setAttribute(k, v) { this.attrs[k] = v; }, append(...c) { this.kids.push(...c); } });
+globalThis.document = { createElementNS: (_ns, t) => mk(t), createElement: (t) => mk(t) };
+const { icon, logo, ICONS, PART_LOGOS } = await import('../../public/shell/v1/icons.js');
+
+test('alle ikonene bygges, og logoene til delene finnes', () => {
+  for (const n of ICONS) {
+    const s = icon(n);
+    assert.equal(s.tag, 'svg');
+    assert.ok(s.kids.length > 0, n);
+    assert.equal(s.attrs['aria-hidden'], 'true');
+  }
+  for (const n of PART_LOGOS) assert.ok(ICONS.includes(n));
+  assert.equal(icon('status', { label: 'Status' }).attrs['aria-label'], 'Status');
+  assert.equal(logo('vaeret').className, 'hn-logo');
+  assert.throws(() => icon('ukjent'), RangeError);
+});
+
+test('fellespakken bruker aldri innerHTML eller innebygd stil', () => {
+  for (const f of readdirSync(new URL('../../public/shell/v1/', import.meta.url)).filter((f) => f.endsWith('.js'))) {
+    const s = readFileSync(new URL(`../../public/shell/v1/${f}`, import.meta.url), 'utf8');
+    assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write|\.style\s*=|setAttribute\(\s*['"]style/.test(s), f);
+  }
+});
+
+test('filene i v1 leveres med CSP, og bare under kjente navn', async () => {
+  const files = { '/shell/v1/tokens.css': 'a', '/shell/v1/icons.js': 'b', '/shell/v1/fonts/inter-latin-400-normal.woff2': 'c' };
+  const env = { ASSETS: { fetch: async (r) => { const p = new URL(r.url).pathname; return p in files ? new Response(files[p]) : new Response('', { status: 404 }); } } };
+  const get = (p) => handle(new Request('https://wx.example.invalid' + p), env, {});
+  let r = await get('/konto/shell/v1/tokens.css');
+  assert.equal(r.status, 200); assert.match(r.headers.get('Content-Security-Policy'), /default-src 'none'/);
+  r = await get('/konto/shell/v1/fonts/inter-latin-400-normal.woff2');
+  assert.equal(r.status, 200); assert.match(r.headers.get('Cache-Control'), /immutable/);
+  assert.equal((await get('/konto/shell/v1/../http.js')).status, 404);
+  assert.equal((await get('/konto/shell/v2/tokens.css')).status, 404);
+  assert.equal((await get('/konto/shell/v1/fonts/x.ttf')).status, 404);
+});

@@ -4,10 +4,13 @@
   "description": "Konto for hofstad.net: personer, nivåer, tilgang per side og tokener for Flylogg, Været og Status.",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev --persist-to .state",
+    "build": "node scripts/vendor.mjs",
+    "dev": "node scripts/vendor.mjs && wrangler dev --persist-to .state",
     "test:unit": "node --test \"tests/unit/*.test.mjs\""
   },
   "devDependencies": {
+    "@fontsource/inter": "5.3.2",
+    "@fontsource/inter-tight": "5.3.1",
     "wrangler": "4.177.0"
   }
 }

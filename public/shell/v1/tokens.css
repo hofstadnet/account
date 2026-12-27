@@ -1,0 +1,58 @@
+/* Fellespakken v1: fargene, skriftene og bakgrunnen for Flylogg, Været, Status og app.hofstad.net.
+   Lastes som konto/shell/v1/tokens.css fra siden selv (samme opprinnelse, streng CSP). Mørk er standard: theme.js på
+   siden setter data-theme="light" bare når brukeren har valgt lys (hn_visning). Navnene på variablene er de samme som
+   wx og status bruker i dag, så sidene kan fjerne sine egne. Endres noe så gamle sider brekker, lages v2/. */
+@import url("fonts/fonts.css");
+
+:root {
+  color-scheme: dark;
+  --lime: #C8F238; --marine: #12354A; --orange: #F28B3D; --sky: #2C6B8C; --moss: #3E6E2A;
+  --bg: #0B141B; --bg-2: #0F1E29; --surface: #121E27; --surface-2: #17242E; --surface-3: #1E2D38;
+  --ink: #E8F0F4; --text: #C2D0D8; --soft: #8FA2AE; --rule: #22323C; --line: #1B2932;
+  --primary: #C8F238; --on-primary: #0B2433; --link: #8FD0E6; --focus: #C8F238;
+  --top: rgb(14 26 34 / .86); --top-t: #E8F0F4; --top-line: #22323C; --tabs-bg: rgb(255 255 255 / .08); --tab-on: #C8F238; --tab-on-t: #12354A;
+  --logo-bg: #C8F238; --logo-t: #12354A; --hover: rgb(255 255 255 / .1);
+  --shadow: 0 1px 0 rgb(255 255 255 / .03) inset, 0 10px 30px -12px rgb(0 0 0 / .6);
+  --shadow-hi: 0 1px 0 rgb(255 255 255 / .05) inset, 0 20px 44px -16px rgb(0 0 0 / .75);
+  --calm: #9AABB6; --calm-bg: #1E2D38;
+  --ok: #6BDB9A; --ok-bg: #11341F;
+  --warn: #F7C66B; --warn-bg: #3A2A0E;
+  --bad: #FF8F85; --bad-bg: #3D1714;
+  --r: 12px; --R: 18px;
+  --display: "Inter Tight", "Inter", "Segoe UI Variable Display", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI Variable Text", system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", monospace;
+  --hn-top-h: 56px; --hn-side-w: 232px; --hn-bottom-h: 64px;
+  /* Bakgrunnen fra forsidene: mørk blå med lys oppe til høyre og grønt lys nede til venstre */
+  --hn-backdrop: radial-gradient(900px 500px at 85% -20%, rgb(44 107 140 / .55) 0%, transparent 60%),
+    radial-gradient(700px 420px at -10% 120%, rgb(62 110 42 / .55) 0%, transparent 55%),
+    linear-gradient(180deg, var(--bg-2), var(--bg) 420px);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F2F5F7; --bg-2: #E9EFF3; --surface: #fff; --surface-2: #F8FAFB; --surface-3: #EEF2F4;
+  --ink: #0E2A3B; --text: #33495A; --soft: #546775; --rule: #E1E8EC; --line: #EDF1F4;
+  --primary: #12354A; --on-primary: #fff; --link: #1F5A78; --focus: #1F5A78;
+  --top: rgb(255 255 255 / .9); --top-t: #0E2A3B; --top-line: #E1E8EC; --tabs-bg: #EEF2F4; --tab-on: #12354A; --tab-on-t: #fff;
+  --logo-bg: #12354A; --logo-t: #C8F238; --hover: rgb(14 42 59 / .06);
+  --shadow: 0 1px 2px rgb(14 42 59 / .05), 0 6px 20px -8px rgb(14 42 59 / .14);
+  --shadow-hi: 0 2px 4px rgb(14 42 59 / .06), 0 18px 40px -14px rgb(14 42 59 / .25);
+  --calm: #546775; --calm-bg: #E8EDF0;
+  --ok: #157347; --ok-bg: #DCF2E5;
+  --warn: #8F5200; --warn-bg: #FCEBCB;
+  --bad: #B42318; --bad-bg: #FDE2DF;
+  --hn-backdrop: radial-gradient(900px 500px at 85% -20%, rgb(44 107 140 / .14) 0%, transparent 60%),
+    radial-gradient(700px 420px at -10% 120%, rgb(62 110 42 / .12) 0%, transparent 55%),
+    linear-gradient(180deg, var(--bg-2), var(--bg) 420px);
+}
+body.hn { margin: 0; background: var(--hn-backdrop); background-attachment: fixed; color: var(--text); font: 400 15px/1.5 var(--body); }
+body.hn h1, body.hn h2, body.hn h3 { font-family: var(--display); color: var(--ink); letter-spacing: -.01em; }
+body.hn a { color: var(--link); }
+body.hn :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Ikonene fra icons.js */
+.hn-ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hn-logo { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--logo-bg); color: var(--logo-t); flex: none; }
+.hn-logo .hn-ico { width: 20px; height: 20px; stroke-width: 2.6; }
+.hn-mark { width: 32px; height: 32px; border-radius: 9px; flex: none; }
+@media (prefers-reduced-motion: reduce) { body.hn * { transition: none !important; animation: none !important; } }

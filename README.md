@@ -45,10 +45,23 @@ setter et tomt element med `data-hn-konto` i toppfeltet og laster `konto/shell/b
 Svarer ikke Konto, vises det ikke, og resten av toppfeltet er som før. Innloggingsboksen, `sso.js`, `theme.js` og
 JWT-sjekken flyttes hit etter hvert.
 
+`public/shell/v1/` er felles utseende for alle delene og app.hofstad.net (`konto/shell/v1/…`). Kontrakten mellom
+skallet og delene står i `docs/produkt.md` i hofstadnet/app.
+
+| Fil | Hva |
+|---|---|
+| `tokens.css` | Fargene (mørk som standard, lys med `data-theme="light"`), skriftene Inter og Inter Tight, bakgrunnen fra forsidene (`body.hn`) og stilen til ikonene |
+| `icons.js` | `icon(navn)` og `logo(del)`: Hofstad.NET-merket, logoene til Været, Flylogg og Status, og ikonene til toppfeltet og menyen. Bygd med `createElementNS` |
+| `fonts/` | Skriftene, kopiert fra npm av `npm run build` (`scripts/vendor.mjs`), ikke i git |
+
+`v1` i stien er versjonen. Endres noe så sider som bruker v1 brekker, kommer det i `v2/`, og v1 blir stående til alle
+har byttet.
+
 ## Kom i gang
 
 ```bash
 npm ci
+npm run build   # skriftene til fellespakken
 npm run test:unit
 npm run dev   # http://localhost:4345/konto/ som testbrukeren i .dev.vars (DEV_USER)
 ```

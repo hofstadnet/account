@@ -27,3 +27,6 @@ __pycache__/
 .state/
 .wrangler/
 worker-bundle/
+
+# Skriftene kopieres fra npm av scripts/vendor.mjs
+public/shell/v1/fonts/

@@ -88,13 +88,15 @@ export async function handle(req, env, who, now = Date.now()) {
     if (path === '/konto') return Response.redirect(new URL('/konto/', url).toString(), 308);
     let file = path.replace(/^\/konto\/?/, '/');
     if (file === '/' || /^\/(tokener|admin)\/?$/.test(file)) file = '/index.html';
-    if (!/^\/(shell\/)?[a-z0-9-]{1,40}\.(html|js|css)$/.test(file)) return err(404, 'Fant ikke');
+    if (!/^\/(shell\/)?[a-z0-9-]{1,40}\.(html|js|css)$/.test(file) && !/^\/shell\/v1\/(fonts\/)?[a-z0-9-]{1,40}\.(js|css|woff2)$/.test(file)) return err(404, 'Fant ikke');
     const r = await env.ASSETS.fetch(new Request(new URL(file, 'https://konto.invalid').toString()));
     if (!r.ok) return err(404, 'Fant ikke');
     const h = new Headers(r.headers);
     for (const [k, v] of Object.entries(SEC)) h.set(k, v);
     h.set('Content-Security-Policy', CSP);
-    if (file !== '/index.html') h.set('Cache-Control', 'public, max-age=300');
+    // Skriftene har sjekksum i adressen (fonts.css) og endres aldri under samme navn
+    if (file.endsWith('.woff2')) h.set('Cache-Control', 'public, max-age=31536000, immutable');
+    else if (file !== '/index.html') h.set('Cache-Control', 'public, max-age=300');
     return new Response(r.body, { status: 200, headers: h });
   }
 

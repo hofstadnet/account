@@ -10,6 +10,7 @@ const out = new URL('../public/shell/v1/fonts/', import.meta.url).pathname;
 const fonts = [
   ['Inter', '@fontsource/inter', 'inter', [400, 500, 600, 700]],
   ['Inter Tight', '@fontsource/inter-tight', 'inter-tight', [500, 600, 700, 800]],
+  ['IBM Plex Mono', '@fontsource/ibm-plex-mono', 'ibm-plex-mono', [500, 600]],
 ];
 mkdirSync(out, { recursive: true });
 let css = '/* Laget av scripts/vendor.mjs fra @fontsource. Ikke rediger. */\n';

@@ -79,6 +79,30 @@ async function updatePerson(db, who, id, input, now) {
 }
 
 /**
+ * «Last ned alt ditt»: alt Konto har om den innloggede, til konto.json i ZIP-en som Konto-siden lager. Ingen
+ * sjekksummer av adressen eller tokenene, og ingenting om andre: loggen har bare det som er gjort med kontoen din, og
+ * hvem som gjorde det står som «deg» eller «admin».
+ */
+export async function exportOf(db, me, now = Date.now()) {
+  const p = me.person;
+  const { results: g } = await db.prepare('SELECT rkey, allow, created_at FROM grants WHERE person_id = ?1 ORDER BY rkey').bind(p.id).all();
+  const { results: pr } = await db.prepare('SELECT site, k, v, updated_at FROM prefs WHERE person_id = ?1 ORDER BY site, k').bind(p.id).all();
+  const prefs = {};
+  for (const r of pr) { try { (prefs[r.site] ||= {})[r.k] = { v: JSON.parse(r.v), at: r.updated_at }; } catch { /* hoppes over */ } }
+  const { results: log } = await db.prepare('SELECT at, actor, action FROM log WHERE target = ?1 ORDER BY at DESC LIMIT 500').bind(p.id).all();
+  return {
+    ok: true, format: 'konto-eksport', v: 1, exported: new Date(now).toISOString(),
+    person: { id: p.id, name: p.name, hint: p.hint, level: { id: me.level.id, name: me.level.name }, sites: me.eff.sites,
+      owner: !!p.owner, created_at: p.created_at ?? null, last_seen: p.last_seen ?? null },
+    rights: me.eff.rights, deny: me.eff.deny, admin: me.eff.admin,
+    grants: g.map((x) => ({ right: x.rkey, allow: !!x.allow, created_at: x.created_at })),
+    prefs,
+    tokens: (await listTokens(db, p.id, now)).map(({ id, name, sites, write, created_at, expires_at, last_used, expired }) => ({ id, name, sites, write, created_at, expires_at, last_used, expired })),
+    log: log.map((x) => ({ at: x.at, action: x.action, by: x.actor === p.id ? 'deg' : 'admin' })),
+  };
+}
+
+/**
  * Svarer på en forespørsel under /konto/ eller /api/konto/. who = { email, site } fra siden som sendte den.
  * Gir alltid et svar.
  */
@@ -118,6 +142,7 @@ export async function handle(req, env, who, now = Date.now()) {
       return json({ ok: true, id: me.person.id, name: me.person.name, hint: me.person.hint, owner: !!me.person.owner,
         level: { id: me.level.id, name: me.level.name }, admin: me.eff.admin, sites: me.eff.sites, rights: me.eff.rights, deny: me.eff.deny });
     }
+    if (sub === '/eksport' && req.method === 'GET') return json(await exportOf(db, me, now));
     if (sub === '/tokens' && req.method === 'GET') return json({ ok: true, tokens: await listTokens(db, me.person.id, now), days: DAYS, multiMaxDays: MULTI_MAX_DAYS, api: me.eff.rights.includes('api') || me.eff.rights.includes('mcp') });
     if (sub === '/tokens' && req.method === 'POST') {
       const r = await createToken(db, me, await body(req), now);

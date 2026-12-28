@@ -176,3 +176,25 @@ test('innstillinger følger personen mellom enheter, per side, og slettes med pe
   assert.equal((await call(e, OWNER, `/api/konto/admin/people/${add.body.id}`, { method: 'DELETE' })).status, 200);
   assert.equal(e.ACCOUNT_DB.raw.prepare('SELECT COUNT(*) AS n FROM prefs').get().n, 0);
 });
+
+test('eksport: alt om den innloggede, uten sjekksummer, tokener eller andre', async () => {
+  const e = env(), ola = 'ola@example.invalid', kari = 'kari@example.invalid';
+  const add = async (email, name) => (await call(e, OWNER, '/api/konto/admin/people', { method: 'POST', body: { email, name, level: 'premium', sites: ['flylogg', 'vaeret'] } })).body.id;
+  const id = await add(ola, 'Ola'); await add(kari, 'Kari');
+  await call(e, OWNER, `/api/konto/admin/people/${id}`, { method: 'PATCH', body: { grants: [{ right: 'station:10042', allow: true }] } });
+  await call(e, ola, '/api/konto/prefs/favorites', { method: 'PUT', body: { v: ['s1'] }, site: 'vaeret' });
+  await call(e, kari, '/api/konto/prefs/favorites', { method: 'PUT', body: { v: ['kari-s'] }, site: 'vaeret' });
+  const made = await call(e, ola, '/api/konto/tokens', { site: 'vaeret', method: 'POST', body: { name: 'PC', sites: ['vaeret'], days: 30 } });
+  const r = await call(e, ola, '/api/konto/eksport');
+  assert.equal(r.status, 200);
+  const x = r.body;
+  assert.equal(x.format, 'konto-eksport');
+  assert.equal(x.person.id, id); assert.equal(x.person.name, 'Ola'); assert.equal(x.person.level.id, 'premium');
+  assert.deepEqual(x.grants.map((g) => g.right), ['station:10042']);
+  assert.deepEqual(x.prefs.vaeret.favorites.v, ['s1']);
+  assert.equal(x.tokens.length, 1); assert.equal(x.tokens[0].name, 'PC');
+  assert.ok(x.log.length >= 1 && x.log.every((l) => l.by === 'admin' || l.by === 'deg'));
+  const text = JSON.stringify(x);
+  for (const bad of [made.body.token, await emailHash(ola), 'kari', 'Kari', OWNER, ola]) assert.ok(!text.includes(bad), bad);
+  assert.equal((await call(e, 'ukjent@example.invalid', '/api/konto/eksport')).status, 403);
+});

@@ -160,7 +160,13 @@ body.hn-has-side main, body.hn-has-side [data-hn-main], body.hn-has-side > foote
 .hn-sok-t strong { font: 600 14.5px/1.25 var(--body); }
 .hn-sok-t span { font-size: var(--fs-sm); color: var(--soft); }
 @media (max-width: 860px) {
-  .hn-sok { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; padding-top: env(safe-area-inset-top); }
+  /* Kompakt felt øverst, så siden bak synes. Vokser med treffene, men høyst til litt under halve skjermen, så feltet og
+     treffene står over tastaturet på iPhone (tastaturet krymper ikke dvh). Trykk utenfor lukker. */
+  .hn-sok { width: calc(100vw - 16px); max-height: min(46dvh, 420px); margin: calc(8px + env(safe-area-inset-top)) auto auto; border-radius: 14px; }
+  .hn-sok::backdrop { background: rgb(6 14 20 / .35); backdrop-filter: none; }
+  .hn-sok-f { height: 52px; padding: 0 4px 0 14px; }
+  .hn-sok-msg { padding: 10px 14px; }
+  .hn-sok-a { padding: 8px; }
 }
 
 /* Finishen fra forsiden til Flylogg, for forsidene og kortene på alle delene. Delene bruker klassene og sletter sine

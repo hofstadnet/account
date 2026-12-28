@@ -10,7 +10,7 @@ person får, skjule enkeltting som stasjoner, og administrere tilgang og tokener
 ## Beslutning
 - Innloggingen gjøres fortsatt av Cloudflare Access med Google. Vi bygger ikke innlogging selv.
 - En egen tjeneste, Konto, avgjør tilgangen. Den har ingen egen adresse og nås bare over service binding fra Flylogg,
-  Været og Status, som viser den som `/konto/` og `/api/konto/` etter å ha sjekket JWT-en selv.
+  Været og Status, som viser den som `/konto/` og `/api/konto/`. Konto sjekker JWT-en i `/api/konto/` selv ([0002](0002-konto-sjekker-jwt.md)).
 - Hver person har ett nivå (Basic, Premium, VIP eller Admin), et kryss per side og unntak per person. Nivåenes navn og
   innhold endres av admin. Eieren (`OWNER_EMAIL`) er alltid Admin.
 - Sidene husker et ja høyst 60 sekunder. Feil eller ingen svar betyr ikke nei og ikke ja: bare eieren slipper inn.
@@ -22,6 +22,7 @@ person får, skjule enkeltting som stasjoner, og administrere tilgang og tokener
 - Én feil i Konto kan stenge alle andre enn eieren ute på alle tre sidene samtidig. Status-siden overvåker Konto.
 - Sidene må håndheve rettighetene på serveren i alle veier ut (sider, API, MCP, RPC og tall regnet av skjulte data).
 - Flyttingen gjøres i steg: kopiere inn brukere og tokener, prøvedrift med telling av avvik, bytte én side om gangen.
+  Ferdig 28.12.2026: de gamle listene og de egne tokenene er tatt bort ([0002](0002-konto-sjekker-jwt.md)).
 
 ## Alternativer som ble vurdert
 - **Bygge innloggingen selv (Google OAuth i Workeren):** mer kode som kan slippe inn alle ved én feil. Forkastet.

@@ -3,8 +3,8 @@
 // Ingen offentlig adresse. Flylogg, Været og Status bruker Konto over service binding (entrypoint AccountApi):
 // - access(email, site): har personen tilgang til siden, og med hvilke rettigheter. Sidene husker et ja høyst 60 s.
 // - checkToken(token, site, kind): for API og MCP på sidene.
-// - handle(request, { email, site }): Konto-siden /konto/ og API-et /api/konto/ på sidene, etter at siden har sjekket
-//   JWT-en fra Access selv.
+// - handle(request, { email, site }): Konto-siden /konto/ og API-et /api/konto/ på sidene. Konto sjekker JWT-en fra
+//   Access i forespørselen selv (src/jwt.js) og stoler ikke på e-postadressen siden sender.
 // Svarer ikke Konto, slipper sidene bare inn eieren (OWNER_EMAIL hos dem). Tilgang åpnes aldri for flere.
 // Logger har aldri adresser, tokener eller innhold fra forespørselen. Bare hva som skjedde og status.
 
@@ -12,6 +12,7 @@ import { WorkerEntrypoint } from 'cloudflare:workers';
 import { accessFor } from './access.js';
 import { checkToken, cleanTokens } from './tokens.js';
 import { handle } from './http.js';
+import { verifiedWho } from './jwt.js';
 import { backup } from './backup.js';
 import { report } from './status.js';
 
@@ -42,7 +43,8 @@ async function nightly(env, now) {
 }
 const setJob = (db, k, at, ok) => db.prepare('INSERT INTO app_kv (k, v) VALUES (?1, ?2) ON CONFLICT (k) DO UPDATE SET v = excluded.v').bind(k, JSON.stringify({ at, ok })).run();
 
-// Avsenderen er den som har en service binding hit: bare Flylogg, Været og Status (README.md).
+// Alle Workers i kontoen kan lage en service binding hit, ikke bare Flylogg, Været og Status. access() og checkToken()
+// gir bare svar. handle() kan endre og lage ting for en person, og bruker derfor bare e-posten i JWT-en (src/jwt.js).
 export class AccountApi extends WorkerEntrypoint {
   async access(email, site) {
     try { return { ok: true, ...(await accessFor(this.env, email, site)) }; } catch (e) { fail('tilgang', e); return { ok: false, allowed: false }; }
@@ -51,6 +53,6 @@ export class AccountApi extends WorkerEntrypoint {
     try { return { ok: true, ...(await checkToken(this.env, token, site, kind)) }; } catch (e) { fail('token', e); return { ok: false, allowed: false }; }
   }
   async handle(request, who) {
-    try { return await handle(request, this.env, who); } catch (e) { fail('konto', e); return err500(); }
+    try { return await handle(request, this.env, await verifiedWho(request, this.env, who)); } catch (e) { fail('konto', e); return err500(); }
   }
 }

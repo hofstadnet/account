@@ -93,3 +93,33 @@ test('sammendraget til Status: venter, ok og gammel kopi', async () => {
   assert.deepEqual(await report({ ...e, STATUS: { report: async () => undefined } }, NOW), { ok: false, error: 'ingen kvittering' });
   assert.equal(got[0].schema, 'hofstadnet-status/1');
 });
+
+test('gjenopprettingen gjør ikke tokener gyldige igjen, og krever alle tabellene én gang', async () => {
+  const { createToken, checkToken } = await import('../../src/tokens.js');
+  const { resolve } = await import('../../src/access.js');
+  const e = env();
+  await accessFor(e, OWNER, 'status');
+  const me = await resolve(e, OWNER, NOW);
+  const made = await createToken(e.ACCOUNT_DB, me, { name: 'prøve', sites: ['status'], days: 30 }, NOW);
+  assert.ok(made.token, 'tokenet ble laget');
+  await backup(e, NOW);
+  const files = {};
+  for (const [k, v] of e.BACKUP.map) files[k.split('/').pop()] = v;
+  // Tokenet trekkes tilbake etter kopien. Gjenopprettingen skal ikke gjøre det gyldig igjen.
+  const { sql, rows, check } = buildRestore(files);
+  assert.equal(rows.tokens, 0);
+  assert.equal(check.tokensSkipped, 1);
+  assert.equal(check.admins, 1);
+  assert.doesNotMatch(sql, /INSERT INTO tokens/);
+  assert.match(sql, /DELETE FROM tokens;/);
+  e.ACCOUNT_DB.raw.exec(sql.replace('PRAGMA defer_foreign_keys = true;', ''));
+  assert.equal((await checkToken(e, made.token, 'status', 'api', NOW + 1000)).allowed, false);
+  // Med --behold-tokener legges de inn
+  assert.match(buildRestore(files, { keepTokens: true }).sql, /INSERT INTO tokens/);
+  // En tabell to ganger, eller en som mangler, stopper
+  const man = JSON.parse(files['manifest.json']);
+  const twice = { ...files, 'manifest.json': JSON.stringify({ ...man, parts: [...man.parts, man.parts[0]] }) };
+  assert.throws(() => buildRestore(twice), /2 ganger/);
+  const missing = { ...files, 'manifest.json': JSON.stringify({ ...man, parts: man.parts.filter((p) => p.table !== 'grants') }) };
+  assert.throws(() => buildRestore(missing), /grants mangler/);
+});

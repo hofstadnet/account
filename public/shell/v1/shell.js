@@ -9,7 +9,6 @@
 // - items: delens egne menypunkter (som svaret på api/produkt/v1/meny): { id, label, href, icon, group, primary }.
 //   href er relativ til delens rot. Høyst 12, høyst ett med primary (egen knapp i menyen, pluss i bunnmenyen).
 //   group er overskriften punktet står under; punkter uten group står øverst uten overskrift.
-// - parts (bare app): [{ id, name, items }] fra menysvarene til delene. En del uten punkter vises ikke.
 // - health: valgfri funksjon som gir 'ok', 'degraded' eller 'down' for driftsprikken. Uten den vises ingen prikk.
 // - search (bare app): søkefeltet, som går til sok?q=.
 // Toppfeltet viser bare delene personen har tilgang til (svaret fra api/konto/me). Svarer ikke Konto, vises bare den
@@ -420,7 +419,7 @@ export async function mountShell(opts = {}) {
   const appRoot = app ? root : onAppHost(location) || opts.underApp === true ? new URL('/', location.origin) : null;
   // Helsesjekken kjøres én gang per side, selv om toppfeltet og menyen tegnes på nytt
   const health = typeof opts.health === 'function' ? Promise.resolve().then(opts.health).catch(() => null) : null;
-  const base = { part, app, root, appRoot, items, parts: opts.parts, search: opts.search === true, health };
+  const base = { part, app, root, appRoot, items, search: opts.search === true, health };
   // Først uten Konto, så siden har toppfelt med en gang. Så på nytt når svaret kommer.
   // Uten innlogging bare toppfeltet (merket, delene, tema og Logg inn). Sidemenyen og bunnmenyen kommer når
   // delen gir menypunkter og Konto kjenner personen. Har delen punkter, tegnes menyen med en gang, så innloggede

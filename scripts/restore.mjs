@@ -3,10 +3,18 @@
 // (hentet fra R2 eller fra kopien utenfor Cloudflare), kontrollerer hver del mot manifestet (antall rader og SHA-256),
 // og skriver SQL som legger radene inn igjen. Skriver aldri innholdet til skjermen, bare antall.
 //
-//   node scripts/restore.mjs <mappe> restore.sql
+//   node scripts/restore.mjs <mappe> restore.sql [--behold-tokener]
 //   npx wrangler d1 execute hofstadnet-account --remote --file restore.sql
 //
 // SQL-en tømmer tabellene først, så kjør den bare når databasen skal settes tilbake til kopien.
+//
+// Kopien vet ikke om det som er tatt bort etter at den ble laget. Derfor:
+// - Tokenene legges ikke inn igjen: alle må lage nye i Konto › Tokener. Et token som ble trukket tilbake etter kopien,
+//   blir da ikke gyldig igjen. --behold-tokener legger dem inn, bare når du vet at ingen er trukket tilbake siden.
+// - Personene, nivåene og unntakene er som i kopien. Skriptet sier hvor mange som er Admin og har tilgang, og loggen
+//   (log) viser hva som ble endret før kopien. Gå gjennom Konto › Admin før sidene tas i bruk igjen: fjern dem som
+//   skulle vært fjernet, og ta bort tilgang som var tatt bort.
+// - Alle tabellene må stå nøyaktig én gang i manifestet, ellers stopper skriptet.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -16,12 +24,21 @@ const TABLES = ['people', 'grants', 'levels', 'tokens', 'log'];
 const COL = /^[a-z_]+$/;
 const lit = (v) => (v == null ? 'NULL' : typeof v === 'number' ? (Number.isFinite(v) ? String(v) : 'NULL') : `'${String(v).replace(/'/g, "''")}'`);
 
-/** Gir { sql, rows } eller kaster med en kort grunn. files: navn → tekst. */
-export function buildRestore(files) {
+/**
+ * Gir { sql, rows, check } eller kaster med en kort grunn. files: navn → tekst. keepTokens: legg inn tokenene også.
+ * check: hva som må gås gjennom før sidene åpnes (antall Admin, personer med tilgang, tokener som ikke er lagt inn).
+ */
+export function buildRestore(files, { keepTokens = false } = {}) {
   const man = JSON.parse(files['manifest.json'] ?? (() => { throw new Error('manifest.json mangler'); })());
   if (!Array.isArray(man.parts)) throw new Error('manifestet har ingen deler');
+  const seen = man.parts.map((p) => p?.table);
+  for (const t of TABLES) {
+    const n = seen.filter((x) => x === t).length;
+    if (n !== 1) throw new Error(n ? `${t} står ${n} ganger i manifestet` : `${t} mangler i manifestet`);
+  }
   const out = ['PRAGMA defer_foreign_keys = true;'];
   const rows = {};
+  const check = { admins: 0, people: 0, tokensSkipped: 0 };
   for (const p of man.parts) {
     if (!TABLES.includes(p.table)) throw new Error(`ukjent tabell ${p.table}`);
     const text = files[basename(p.key)];
@@ -30,6 +47,8 @@ export function buildRestore(files) {
     const list = JSON.parse(text);
     if (!Array.isArray(list) || list.length !== p.rows) throw new Error(`${p.table}.json har feil antall rader`);
     out.push(`DELETE FROM ${p.table};`);
+    if (p.table === 'people') { check.people = list.length; check.admins = list.filter((r) => r?.level === 'admin').length; }
+    if (p.table === 'tokens' && !keepTokens) { check.tokensSkipped = list.length; rows.tokens = 0; continue; }
     for (const r of list) {
       const cols = Object.keys(r);
       if (!cols.every((c) => COL.test(c))) throw new Error(`ugyldig kolonne i ${p.table}`);
@@ -37,17 +56,21 @@ export function buildRestore(files) {
     }
     rows[p.table] = list.length;
   }
-  return { sql: out.join('\n') + '\n', rows };
+  return { sql: out.join('\n') + '\n', rows, check };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
-  const [dir, target] = process.argv.slice(2);
-  if (!dir || !target) { console.error('Bruk: node scripts/restore.mjs <mappe> restore.sql'); process.exit(1); }
+  const args = process.argv.slice(2);
+  const keepTokens = args.includes('--behold-tokener');
+  const [dir, target] = args.filter((a) => !a.startsWith('--'));
+  if (!dir || !target) { console.error('Bruk: node scripts/restore.mjs <mappe> restore.sql [--behold-tokener]'); process.exit(1); }
   const files = {};
   for (const n of ['manifest.json', ...TABLES.map((t) => `${t}.json`)]) { try { files[n] = readFileSync(join(dir, n), 'utf8'); } catch { /* sjekkes mot manifestet */ } }
   try {
-    const { sql, rows } = buildRestore(files);
+    const { sql, rows, check } = buildRestore(files, { keepTokens });
     writeFileSync(target, sql);
     console.log('Klar:', Object.entries(rows).map(([t, n]) => `${t} ${n}`).join(', '));
+    if (check.tokensSkipped) console.log(`${check.tokensSkipped} tokener er ikke lagt inn igjen. De må lages på nytt i Konto › Tokener.`);
+    console.log(`Før sidene åpnes: gå gjennom Konto › Admin (${check.people} personer, ${check.admins} Admin).`);
   } catch (e) { console.error('Stopper:', e.message); process.exit(1); }
 }

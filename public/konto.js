@@ -68,6 +68,14 @@ function view() {
 // Menyen fra fellespakken: Konto sine valg øverst, så delens egne punkter når delen gir dem (api/produkt/v1/meny).
 // Siden har ingen egen fanerad. Delen finnes fra verten (eller stien under app.hofstad.net).
 const HOSTS = { flights: 'flylogg', wx: 'vaeret', status: 'status' };
+const OWN = { flylogg: 'https://flights.hofstad.net', vaeret: 'https://wx.hofstad.net', status: 'https://status.hofstad.net' };
+/** Delens egen adresse når siden står under app.hofstad.net, ellers null. Delen man står i først, ellers en man har. */
+function ownSite() {
+  if (!/^app\./.test(location.hostname)) return null;
+  const part = currentPart();
+  const site = me?.sites?.includes(part) ? part : ['status', 'flylogg', 'vaeret'].find((s) => me?.sites?.includes(s));
+  return site ? OWN[site] : null;
+}
 function currentPart() {
   if (/^app\./.test(location.hostname)) return BASE.replace(/^\//, '') || null;
   return HOSTS[location.hostname.split('.')[0]] || null;
@@ -255,8 +263,12 @@ async function render() {
       h('a', { class: 'hn-btn', href: `${BASE}/` }, 'Til forsiden')));
     return;
   }
-  await shell();
   const v = view();
+  // Admin og tokener brukes bare på delenes egne adresser: den samlede siden slipper ikke gjennom
+  // /api/konto/admin og /api/konto/tokens (beslutning 0002 i hofstadnet/app). Send videre dit.
+  const own = v !== 'konto' ? ownSite() : null;
+  if (own) { location.replace(`${own}/konto/${v}`); return; }
+  await shell();
   try {
     $('main').replaceChildren(...(v === 'tokener' ? await tokener() : v === 'admin' ? await admin() : konto()));
   } catch (e) {

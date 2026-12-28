@@ -176,13 +176,41 @@ test('utloggingen rydder det delene har meldt fra om, og lar resten stå', async
   await new Promise((ok) => setTimeout(ok, 20));
   assert.equal(loc.href, 'https://app.example.invalid/cdn-cgi/access/logout');
   assert.equal(store.has('flylogg.localOwner'), false);
+
+  // En del med noe som ikke er lagret, spør først. Vil personen bli, slettes ingenting og man blir på siden.
+  const { mayLogout } = await import('../../public/shell/v1/local.js');
+  store.set('hn.lokalt.flylogg', JSON.stringify({ ls: ['flylogg.localOwner'] })); store.set('flylogg.localOwner', 'u3');
+  let svar = false, spurt = 0, stopped = false;
+  const env2 = { ...env, Element: El, location: { href: 'https://app.example.invalid/flylogg/' }, hnLeaveChecks: [() => { spurt++; return svar; }] };
+  let h2 = null; guardLogout({ addEventListener: (_, fn) => { h2 = fn; } }, env2);
+  h2({ target: new El('/cdn-cgi/access/logout'), preventDefault() {}, stopImmediatePropagation() { stopped = true; } });
+  await new Promise((ok) => setTimeout(ok, 20));
+  assert.equal(spurt, 1);
+  assert.equal(stopped, true);
+  assert.equal(store.get('flylogg.localOwner'), 'u3');
+  assert.equal(env2.location.href, 'https://app.example.invalid/flylogg/');
+  svar = undefined;
+  h2({ target: new El('/cdn-cgi/access/logout'), preventDefault() {}, stopImmediatePropagation() {} });
+  await new Promise((ok) => setTimeout(ok, 20));
+  assert.equal(store.has('flylogg.localOwner'), false);
+  assert.equal(env2.location.href, 'https://app.example.invalid/cdn-cgi/access/logout');
+  // En feil i en del stopper ikke utloggingen
+  assert.equal(mayLogout({ hnLeaveChecks: [() => { throw new Error('x'); }] }), true);
+  assert.equal(mayLogout({}), true);
 });
 
 test('søket i Felles: vinduet over siden, i alle delene personen har', async () => {
   const { searchParts } = await import('../../public/shell/v1/shell.js');
   assert.deepEqual(searchParts({ sites: ['status', 'flylogg', 'ukjent'] }).map((p) => p.id), ['flylogg', 'status']);
   assert.deepEqual(searchParts(null), []);
-  const { hitHref, mergeHits } = await import('../../public/shell/v1/search.js');
+  const { hitHref, mergeHits, searchMessage } = await import('../../public/shell/v1/search.js');
+  // En del som ikke svarte, gir ikke «Ingen treff»
+  const ok = { part: 'vaeret', name: 'Været', body: { v: 1, hits: [] } }, down = { part: 'flylogg', name: 'Flylogg', body: null };
+  assert.equal(searchMessage('ab', [], [ok]), 'Ingen treff på «ab».');
+  assert.equal(searchMessage('ab', [], [ok, down]), 'Ingen treff på «ab». Flylogg svarte ikke nå, prøv igjen om litt.');
+  assert.equal(searchMessage('ab', [], [down]), 'Søket svarer ikke nå. Prøv igjen om litt.');
+  assert.equal(searchMessage('ab', [{}], [ok]), '');
+  assert.equal(searchMessage('ab', [{}], [ok, down]), 'Flylogg svarte ikke nå, prøv igjen om litt.');
   const app = new URL('https://app.example.invalid/');
   assert.equal(hitHref(app, 'flylogg', '#/tur/1'), 'https://app.example.invalid/flylogg/#/tur/1');
   assert.equal(hitHref(app, 'vaeret', 'stasjon/7'), 'https://app.example.invalid/vaeret/stasjon/7');
@@ -224,4 +252,10 @@ test('med hintet om innlogging tegnes menyen uten «Logg inn» til Konto svarer,
   await clearLocalData({ localStorage: { length: 0, key: () => null }, sessionStorage: { removeItem: (k) => ss.delete(k) } });
   assert.equal(ss.has('hn.me'), false);
   assert.equal(ss.has('hn.del'), false);
+});
+
+test('Tokener fra den samlede siden går til /konto/tokener på delens egen adresse, som ikke sendes tilbake', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../../public/konto.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('${own}/konto/tokener'));
+  assert.ok(!src.includes('/konto/#tokener'));
 });

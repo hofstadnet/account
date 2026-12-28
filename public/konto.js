@@ -1,6 +1,7 @@
 // Konto-siden: /konto/ (Innstillinger: kontoen, visning, tokener og innstillingene i delene) og /konto/admin (Admin:
 // brukere og tilgang, og snarveier til administrasjonen i delene). Alt på én side hver, uten undersider å klikke seg inn på.
-// /konto/tokener er en gammel adresse og viser Innstillinger ved tokenene.
+// /konto/tokener viser Innstillinger ved tokenene. Lenken fra den samlede siden går dit på delens egen adresse, fordi
+// Været sender /konto/ på egen adresse videre til app (bare /konto/admin og /konto/tokener blir der).
 // Leveres av Konto-tjenesten gjennom siden du står på (Flylogg, Været eller Status), så adressen og innloggingen er
 // sidens egen. Alt bygges med DOM-kall og textContent: CSP-en og Trusted Types stopper HTML fra tekst.
 // Det du ikke har tilgang til, vises ikke. Nivå og sider hentes på nytt når fanen får fokus igjen.
@@ -171,7 +172,7 @@ async function konto() {
     const own = ownSite();
     out.push(h('section', { id: 'tokener', class: 'tok' }, h('h2', {}, 'Tokener til API og MCP'),
       ...(own ? [h('div', { class: 'card' }, h('p', {}, 'Tokener lages og slettes på delens egen adresse, ikke på den samlede siden.'),
-        h('p', {}, h('a', { class: 'hn-btn primary', href: `${own}/konto/#tokener` }, 'Åpne tokenene')))] : await tokener())));
+        h('p', {}, h('a', { class: 'hn-btn primary', href: `${own}/konto/tokener` }, 'Åpne tokenene')))] : await tokener())));
   }
   if (me.admin) out.push(h('section', { class: 'card' }, h('h2', {}, 'Admin'), h('p', {}, h('a', { class: 'hn-btn', href: `${BASE}/konto/admin` }, 'Brukere, tilgang og administrasjon i delene'))));
   return out;

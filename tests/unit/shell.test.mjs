@@ -88,8 +88,11 @@ test('under app.hofstad.net gjelder appens forside og alle delene', async () => 
 test('under app: søk ett sted, delene som egne linjer og delens meny uten søk', async () => {
   const { buildMenu, cleanItems } = await import('../../public/shell/v1/shell.js');
   const appRoot = new URL('https://app.example.invalid/');
-  const home = buildMenu({ app: true, root: appRoot, appRoot, items: [], me: null, search: true });
-  assert.deepEqual(home.find((x) => x.head?.text === 'Felles').groups[0].items.map((i) => i.id), ['idag']);
+  const home = buildMenu({ app: true, root: appRoot, appRoot, items: [], me: null });
+  const felles = home.find((x) => x.head?.text === 'Felles').groups[0].items;
+  assert.deepEqual(felles.map((i) => i.id), ['idag', 'sok']);
+  assert.equal(felles[1].search, true, 'Søk åpner søket over siden');
+  assert.equal(felles[1].url, 'https://app.example.invalid/sok');
   assert.ok(!home.some((x) => x.under), 'ingen delmeny på forsiden');
   const items = cleanItems([{ id: 'sok', label: 'Søk', href: '#/sok' }, { id: 'turer', label: 'Turer', href: '#/turer' }]);
   const part = buildMenu({ part: 'flylogg', root: new URL('flylogg/', appRoot), appRoot, items, me: { sites: [] } });
@@ -149,4 +152,30 @@ test('utloggingen rydder det delene har meldt fra om, og lar resten stå', async
   await new Promise((ok) => setTimeout(ok, 20));
   assert.equal(loc.href, 'https://app.example.invalid/cdn-cgi/access/logout');
   assert.equal(store.has('flylogg.localOwner'), false);
+});
+
+test('søket i Felles: vinduet over siden, i alle delene personen har', async () => {
+  const { searchParts } = await import('../../public/shell/v1/shell.js');
+  assert.deepEqual(searchParts({ sites: ['status', 'flylogg', 'ukjent'] }).map((p) => p.id), ['flylogg', 'status']);
+  assert.deepEqual(searchParts(null), []);
+  const { hitHref, mergeHits } = await import('../../public/shell/v1/search.js');
+  const app = new URL('https://app.example.invalid/');
+  assert.equal(hitHref(app, 'flylogg', '#/tur/1'), 'https://app.example.invalid/flylogg/#/tur/1');
+  assert.equal(hitHref(app, 'vaeret', 'stasjon/7'), 'https://app.example.invalid/vaeret/stasjon/7');
+  for (const bad of ['https://example.invalid/', '//example.invalid/', '/vaeret/', '\\x', '../konto/', 'a/../../b', 'javascript:alert(1)', '', null]) {
+    assert.equal(hitHref(app, 'flylogg', bad), '', String(bad));
+  }
+  const many = Array.from({ length: 12 }, (_, i) => ({ label: `Tur ${i}`, href: `#/tur/${i}` }));
+  const hits = mergeHits(app, [
+    { part: 'flylogg', name: 'Flylogg', body: { v: 1, hits: many } },
+    { part: 'vaeret', name: 'Været', body: null },
+    { part: 'status', name: 'Status', body: { v: 2, hits: many } },
+    { part: 'vaeret', name: 'Været', body: { v: 1, hits: [{ label: 'Prøvetopp', sub: 'Stasjon', href: 'stasjon/1' }, { label: '', href: 'x' }, { label: 'Ut', href: '//x' }] } },
+  ]);
+  assert.equal(hits.filter((x) => x.part === 'flylogg').length, 8, 'høyst 8 per del');
+  assert.deepEqual(hits.at(-1), { part: 'vaeret', name: 'Været', label: 'Prøvetopp', sub: 'Stasjon', href: 'https://app.example.invalid/vaeret/stasjon/1' });
+  assert.equal(hits.length, 9);
+  const src = readFileSync(new URL('../../public/shell/v1/shell.js', import.meta.url), 'utf8');
+  assert.match(src, /closest\('a\[data-hn-search\]'\)/, 'Søk-lenken åpner vinduet i stedet for å gå til forsiden');
+  assert.match(src, /if \(!ok\) location\.href = a\.href/, 'reserven er søkesiden');
 });

@@ -9,8 +9,6 @@
 .hn-switch-a:hover { background: var(--hover); }
 .hn-switch-a[aria-current="page"] { background: var(--surface); box-shadow: var(--shadow); }
 .hn-grow { flex: 1; }
-.hn-search { display: flex; align-items: center; gap: 8px; min-width: 0; width: min(340px, 34vw); padding: 0 12px; height: 38px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--rule); color: var(--soft); }
-.hn-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); font: 400 14px var(--body); outline: none; }
 .hn-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--calm); flex: none; }
 .hn-dot-ok { background: var(--ok); } .hn-dot-degraded { background: var(--warn); } .hn-dot-down { background: var(--bad); }
 .hn-round { flex: none; display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface-2); color: var(--top-t); cursor: pointer; padding: 0; }
@@ -27,7 +25,6 @@
 .hn-side-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font: 800 21px/1 var(--display); letter-spacing: -.03em; }
 .hn-side-brand .hn-mark { width: 32px; height: 32px; border-radius: 10px; }
 .hn-side-top .hn-dot { margin-left: auto; }
-.hn-side .hn-search { width: auto; height: 38px; flex: none; }
 .hn-side-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; margin: 0 -6px; padding: 0 6px 8px; scrollbar-width: thin; }
 .hn-side-s { display: grid; gap: 1px; }
 .hn-side-h { display: flex; align-items: center; gap: 8px; font: 600 10.5px/1 var(--body); text-transform: uppercase; letter-spacing: .08em; color: var(--soft); padding: 14px 12px 6px; }
@@ -103,10 +100,6 @@ body.hn-has-side main, body.hn-has-side [data-hn-main], body.hn-has-side > foote
   body.hn-shell main, body.hn-shell [data-hn-main] { margin-left: 0; }
   body.hn-has-side main, body.hn-has-side [data-hn-main] { padding-bottom: calc(var(--hn-bottom-h) + env(safe-area-inset-bottom)); }
   .hn-switch { display: none; }
-  .hn-search { width: 38px; padding: 0; justify-content: center; border-radius: 999px; flex: none; }
-  .hn-search input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-  .hn-search:focus-within { position: absolute; left: 8px; right: 8px; width: auto; padding: 0 12px; justify-content: flex-start; z-index: 2; }
-  .hn-search:focus-within input { position: static; width: auto; height: auto; opacity: 1; }
   .hn-top-in { position: relative; gap: 8px; }
   .hn-sheet > .hn-parts { margin-bottom: 6px; }
   .hn-sheet-s { display: grid; gap: 1px; }
@@ -137,6 +130,37 @@ body.hn-has-side main, body.hn-has-side [data-hn-main], body.hn-has-side > foote
   .hn-sheet-a[aria-current="page"] { background: var(--side-on); color: var(--side-on-t); }
   .hn-sheet-a[aria-current="page"] > .hn-ico { color: inherit; }
   .hn-bottom-a .hn-logo { width: 22px; height: 22px; border-radius: 7px; } .hn-bottom-a .hn-logo .hn-ico { width: 14px; height: 14px; }
+}
+
+/* Søket i Felles (search.js): et vindu over siden man står på. På mobil fyller det skjermen. */
+.hn-sok { box-sizing: border-box; width: min(640px, calc(100vw - 24px)); max-width: none; max-height: min(600px, calc(100dvh - 24px)); margin: 10vh auto auto; padding: 0;
+  border: 1px solid var(--rule); border-radius: var(--R); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-hi); overflow: hidden; }
+.hn-sok[open] { display: flex; flex-direction: column; }
+.hn-sok::backdrop { background: rgb(6 14 20 / .55); backdrop-filter: blur(3px); }
+.hn-sok-f { flex: none; display: flex; align-items: center; gap: 10px; height: 58px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--rule); }
+.hn-sok-f > .hn-ico { flex: none; width: 20px; height: 20px; stroke-width: 1.8; color: var(--soft); }
+.hn-sok-f input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: var(--ink); font: 400 16px var(--body); outline: none; }
+.hn-sok-f input::-webkit-search-cancel-button { display: none; }
+.hn-sok .hn-sok-f input:focus, .hn-sok .hn-sok-f input:focus-visible { outline: none; box-shadow: none; }
+.hn-sok-f:focus-within { box-shadow: inset 0 -2px 0 var(--accent); }
+.hn-sok-x { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 10px; background: none; color: var(--soft); cursor: pointer; padding: 0; }
+.hn-sok-x:hover { background: var(--hover); color: var(--ink); }
+.hn-sok-x .hn-ico { width: 20px; height: 20px; stroke-width: 1.8; }
+.hn-sok-msg { margin: 0; padding: 14px 18px; color: var(--soft); font-size: var(--fs-sm); }
+.hn-sok-msg:empty { display: none; }
+.hn-sok-hits { flex: 1; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 6px; display: grid; align-content: start; gap: 2px; }
+.hn-sok-hits:empty { display: none; }
+.hn-sok-a { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 10px; color: var(--ink); text-decoration: none; }
+.hn-sok-a:hover { background: var(--hover); }
+.hn-sok-a:focus-visible { background: var(--hover); outline: none; box-shadow: inset 0 0 0 1.5px var(--accent); }
+.hn-sok-a .hn-logo { flex: none; width: 30px; height: 30px; border-radius: 9px; }
+.hn-sok-a .hn-logo .hn-ico { width: 18px; height: 18px; }
+.hn-sok-t { min-width: 0; display: grid; gap: 3px; }
+.hn-sok-t strong, .hn-sok-t span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hn-sok-t strong { font: 600 14.5px/1.25 var(--body); }
+.hn-sok-t span { font-size: var(--fs-sm); color: var(--soft); }
+@media (max-width: 860px) {
+  .hn-sok { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; padding-top: env(safe-area-inset-top); }
 }
 
 /* Finishen fra forsiden til Flylogg, for forsidene og kortene på alle delene. Delene bruker klassene og sletter sine

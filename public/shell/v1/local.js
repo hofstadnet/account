@@ -27,6 +27,8 @@ function registered(ls) {
 export async function clearLocalData(env = globalThis, ms = 1500) {
   const ls = env.localStorage, r = registered(ls);
   try { for (const k of [...r.ls, ...r.keys]) ls.removeItem(k); } catch { /* lagring av */ }
+  // Menyens minne av personen i fanen (shell.js)
+  try { env.sessionStorage?.removeItem('hn.me'); } catch { /* lagring av */ }
   const jobs = [
     ...[...r.caches].map((n) => Promise.resolve(env.caches?.delete(n)).catch(() => {})),
     ...[...r.idb].map((n) => new Promise((ok) => {

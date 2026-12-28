@@ -120,7 +120,7 @@ export async function handle(req, env, who, now = Date.now()) {
       const r = await createToken(db, me, await body(req), now);
       return r.error ? err(400, r.error) : json({ ok: true, ...r });
     }
-    if (sub === '/prefs' && req.method === 'GET') return json({ ok: true, site: who.site, prefs: await getPrefs(db, me.person.id, who.site) });
+    if (sub === '/prefs' && req.method === 'GET') return json({ ok: true, id: me.person.id, site: who.site, prefs: await getPrefs(db, me.person.id, who.site) });
     const pk = sub.match(/^\/prefs\/([A-Za-z0-9]{1,40})$/);
     if (pk && (req.method === 'PUT' || req.method === 'DELETE')) {
       const v = req.method === 'DELETE' ? null : (await body(req)).v;

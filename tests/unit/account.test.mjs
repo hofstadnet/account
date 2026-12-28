@@ -146,6 +146,7 @@ test('innstillinger følger personen mellom enheter, per side, og slettes med pe
   await put(ola, 'flyvaerArea', { kind: 'near' });
   r = await call(e, ola, '/api/konto/prefs', { site: 'vaeret' });
   assert.deepEqual(r.body.prefs.favorites.v, ['s1', 's2']);
+  assert.equal(r.body.id, add.body.id, 'id-en, så siden vet om en annen har logget inn på enheten');
   assert.deepEqual(r.body.prefs.flyvaerArea.v, { kind: 'near' });
   // Hver side har sine, og andre personer ser ikke dem
   assert.deepEqual((await call(e, ola, '/api/konto/prefs', { site: 'flylogg' })).body.prefs, {});

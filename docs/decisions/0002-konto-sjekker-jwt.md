@@ -24,8 +24,9 @@ To uavhengige gjennomganger 27. og 28.12. fant to ting:
   bevisst unntak: Avansert er bare for eieren.
 - Nye tokener lages bare i Konto (`hn_`). Flylogg lager ikke flere `fll_` (det ene som finnes, går ut av seg selv), og
   Været og Status har ingen egne tokener lenger.
-- En gjenoppretting legger ikke tokenene inn igjen, og skriptet ber om at Admin går gjennom personene før sidene åpnes
-  (`scripts/restore.mjs`). Kopien vet ikke om det som ble tatt bort etter at den ble laget.
+- En gjenoppretting legger ikke tokenene inn igjen, og personene kommer inn uten tilgang til eieren har gitt den på
+  nytt (`scripts/restore.mjs`, `--med-tilganger` for å ta den med). Kopien vet ikke om det som ble tatt bort etter at
+  den ble laget. Tilføyd 28.12.2026 etter den andre gjennomgangen.
 
 ## Konsekvenser
 - Den som har en publiseringsnøkkel, kan fortsatt skrive over Konto selv. Det stoppes bare av at Konto og nøklene

@@ -180,7 +180,10 @@ og røyktesten i hofstadnet/operations (`crosscheck.json`) passer på at kopiene
 
   SQL-en tømmer tabellene og legger inn radene fra kopien, unntatt tokenene: et token som ble trukket tilbake etter
   kopien, skal ikke bli gyldig igjen, så alle lager nye i Konto › Innstillinger › Tokener (`--behold-tokener` legger dem inn, bare når
-  ingen er trukket tilbake siden). Innstillingene (`prefs`) kan mangle i kopier fra før 28.12.2026, og står da urørt.
+  ingen er trukket tilbake siden). Personene og nivåene legges inn uten tilgang (ingen sider, ingen Admin, ingen unntak),
+  så tilgang som ble tatt bort etter kopien, ikke kommer tilbake av seg selv. Eieren har alltid alt og gir tilgangen
+  på nytt i Konto › Admin (`--med-tilganger` legger den inn som i kopien, bare når ingen har mistet tilgang siden).
+  Innstillingene (`prefs`) kan mangle i kopier fra før 28.12.2026, og står da urørt.
   Skriptet stopper hvis en annen tabell mangler eller står to ganger i manifestet, og sier
   hvor mange personer og Admin kopien har. Gå gjennom Konto › Admin før sidene tas i bruk igjen.
 

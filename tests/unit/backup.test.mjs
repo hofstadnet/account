@@ -114,6 +114,22 @@ test('gjenopprettingen gjør ikke tokener gyldige igjen, og krever alle tabellen
   assert.match(sql, /DELETE FROM tokens;/);
   e.ACCOUNT_DB.raw.exec(sql.replace('PRAGMA defer_foreign_keys = true;', ''));
   assert.equal((await checkToken(e, made.token, 'status', 'api', NOW + 1000)).allowed, false);
+  // Personer med tilgang i kopien legges inn uten (eierens egen rad står), og unntakene legges ikke inn
+  e.ACCOUNT_DB.raw.exec(`INSERT INTO people (id, email_hash, hint, name, level, sites, created_at, origin) VALUES ('p2', 'h2', 'p…@example.invalid', 'Pilot', 'admin', '["status","vaeret"]', 1, 'konto')`);
+  e.ACCOUNT_DB.raw.exec(`INSERT INTO grants (person_id, rkey, allow, created_at) VALUES ('p2', 'site:flylogg', 1, 1)`);
+  await backup(e, NOW + 86400000);
+  const files2 = {};
+  for (const [k, v] of e.BACKUP.map) if (k.includes(new Date(NOW + 86400000).toISOString().slice(0, 10))) files2[k.split('/').pop()] = v;
+  const safe = buildRestore(files2);
+  assert.equal(safe.check.accessRemoved, 1);
+  assert.equal(safe.check.grantsSkipped, 1);
+  assert.doesNotMatch(safe.sql, /INSERT INTO grants/);
+  assert.match(safe.sql, /'p2', 'h2', 'p…@example.invalid', 'Pilot', 'basic', '\[\]'/);
+  assert.match(safe.sql, /'eier'[^\n]*'admin'/);
+  const full = buildRestore(files2, { keepAccess: true });
+  assert.equal(full.check.accessRemoved, 0);
+  assert.match(full.sql, /INSERT INTO grants/);
+  assert.match(full.sql, /'p2'[^\n]*'admin', '\["status","vaeret"\]'/);
   // Med --behold-tokener legges de inn
   assert.match(buildRestore(files, { keepTokens: true }).sql, /INSERT INTO tokens/);
   // En tabell to ganger, eller en som mangler, stopper

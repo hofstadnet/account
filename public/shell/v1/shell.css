@@ -101,7 +101,6 @@ body.hn-has-side main, body.hn-has-side [data-hn-main], body.hn-has-side > foote
   body.hn-has-side main, body.hn-has-side [data-hn-main] { padding-bottom: calc(var(--hn-bottom-h) + env(safe-area-inset-bottom)); }
   .hn-switch { display: none; }
   .hn-top-in { position: relative; gap: 8px; }
-  .hn-sheet > .hn-parts { margin-bottom: 6px; }
   .hn-sheet-s { display: grid; gap: 1px; }
   .hn-sheet > .hn-me-wrap { border-top: 1px solid var(--rule); margin-top: 6px; padding-top: 10px; }
   .hn-sheet-s + .hn-sheet-s { border-top: 1px solid var(--rule); margin-top: 6px; padding-top: 6px; }

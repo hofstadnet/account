@@ -228,12 +228,12 @@ function initials(name) {
  * Innstillinger, Admin (bare for Admin) og Logg ut. Innstillinger og Admin står ikke som egne punkter i menyen. */
 let meSeq = 0;
 let meListening = false;
-function meCard(me, root) {
+function meCard(me, root, parts = null) {
   const wrap = h('div', 'hn-me-wrap');
   const card = h('div', 'hn-me');
   if (!me) {
     card.append(h('span', 'hn-me-t hn-me-anon', 'Ikke innlogget'));
-    wrap.append(themeChoice(), card);
+    wrap.append(...(parts ? [parts] : []), themeChoice(), card);
     return wrap;
   }
   const id = `hn-me-menu-${++meSeq}`;
@@ -261,7 +261,7 @@ function meCard(me, root) {
     document.addEventListener('click', shut);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') shut(e); });
   }
-  wrap.append(themeChoice(), menu, card);
+  wrap.append(...(parts ? [parts] : []), themeChoice(), menu, card);
   return wrap;
 }
 
@@ -344,13 +344,13 @@ function nav(el, opts) {
   const head = h('div', 'hn-side-top');
   head.append(brand, healthDot(opts.health));
   side.append(head);
-  // Delene som én bryter rett under merket (som temavalget nederst), med logo og navn. Menyen til delen man står i,
-  // kommer etter Felles.
+  // Delene som én bryter i den faste bunnen, rett over temavalget (logo og navn, den man står i markert).
+  // Menyen til delen man står i, kommer etter Felles.
   const partSec = sections.find((x) => x.parts);
-  if (partSec) side.append(partSwitch(partSec.groups[0].items));
+  const parts = () => (partSec ? partSwitch(partSec.groups[0].items) : null);
   const list = h('div', 'hn-side-list');
   list.append(...renderSections(sections.filter((x) => !x.parts), 'hn-side'));
-  side.append(list, meCard(me, root));
+  side.append(list, meCard(me, root, parts()));
   // Bunnmenyen på mobil: tre faste plasser og pluss i midten, resten under Mer i de samme gruppene
   const flat = sections.flatMap((s) => s.groups.flatMap((g) => g.items));
   const own = sections.filter((s) => !s.parts && s.head?.text !== 'Hofstad.NET' && s.head?.text !== 'Felles').flatMap((s) => s.groups.flatMap((g) => g.items));
@@ -375,10 +375,10 @@ function nav(el, opts) {
   slots.slice(2).forEach(add);
   const skip = new Set([...slots.map((s) => s.url), primary?.url].filter(Boolean));
   const sheet = h('div', 'hn-sheet'); sheet.hidden = true; sheet.id = 'hn-sheet';
-  // Mer: den samme bryteren med delene øverst, så resten
-  if (partSec) sheet.append(partSwitch(partSec.groups[0].items));
+  // Mer: punktene, så delene, temavalget og knappen med deg nederst som i sidemenyen
   sheet.append(...renderSections(sections.filter((x) => !x.parts), 'hn-sheet', skip));
-  if (me) sheet.append(meCard(me, root));
+  if (me) sheet.append(meCard(me, root, parts()));
+  else if (partSec) sheet.append(parts());
   const m = h('button', 'hn-bottom-a'); m.type = 'button'; m.setAttribute('aria-expanded', 'false'); m.setAttribute('aria-controls', 'hn-sheet');
   m.append(icon('mer'), h('span', null, 'Mer'));
   m.addEventListener('click', () => { sheet.hidden = !sheet.hidden; m.setAttribute('aria-expanded', String(!sheet.hidden)); });

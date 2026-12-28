@@ -98,6 +98,13 @@ test('under app: søk ett sted, delene som egne linjer og delens meny uten søk'
   assert.ok(deler.every((i) => typeof i.part === 'boolean'), 'delene har part, så aktiv-markeringen ikke byttes ut');
   assert.deepEqual(part.find((x) => x.under).groups.flatMap((g) => g.items.map((i) => i.id)), ['turer']);
   assert.deepEqual(part.at(-1).groups[0].items.map((i) => i.id), ['konto', 'blogg']);
+  // Innstillinger og Admin står samlet i Konto, Admin bare for Admin
+  const own = buildMenu({ part: 'vaeret', root: new URL('https://wx.example.invalid/'), items, me: { sites: ['vaeret'], admin: true } });
+  const hn = own.at(-1).groups[0].items;
+  assert.deepEqual(hn.filter((i) => ['konto', 'admin'].includes(i.id)).map((i) => [i.label, i.url]),
+    [['Innstillinger', 'https://wx.example.invalid/konto/'], ['Admin', 'https://wx.example.invalid/konto/admin']]);
+  const basic = buildMenu({ part: 'vaeret', root: new URL('https://wx.example.invalid/'), items, me: { sites: ['vaeret'] } });
+  assert.ok(!basic.at(-1).groups[0].items.some((i) => i.id === 'admin'), 'Admin vises ikke for andre');
 });
 
 test('Mer lukkes ved valg og når adressen skifter', () => {

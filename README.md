@@ -4,12 +4,22 @@ Konto for hofstad.net: hvem som har tilgang til Flylogg, Været og Status, på h
 Én Worker (`hofstadnet-account`) med egen D1, uten egen adresse. Sidene bruker den over service binding og viser den
 som `/konto/` hos seg selv.
 
-Konto-siden bruker den felles menyen: Kontoen min, Tokener og Admin står i gruppen Konto, og etter dem delens egne
-punkter når delen gir dem (`api/produkt/v1/meny`). Siden har ingen egen fanerad.
+Konto samler innstillingene og administrasjonen for alle delene på to sider, så ingen må lete i hver del:
+
+- **Innstillinger** (`/konto/`): kontoen og nivået, sidene du har, lys eller mørk visning, tokenene til API og MCP, og
+  lenker til innstillingene som hører til én del (Flylogg: profil, synlighet, koblinger og eksport).
+  `/konto/tokener` er en gammel adresse og viser Innstillinger ved tokenene.
+- **Admin** (`/konto/admin`, bare Admin): snarveier til administrasjonen i delene (bare for eieren, på delenes egne
+  adresser), gi tilgang, brukerne med nivå, sider og unntak, og nivåene.
+
+Den felles menyen har Innstillinger og Admin (bare for Admin) i gruppen Konto på Konto-siden, og i Hofstad.NET-gruppen
+på alle sidene. Etter dem kommer delens egne punkter når delen gir dem (`api/produkt/v1/meny`). Siden har ingen egen
+fanerad.
 Uten innlogging viser den en knapp for å logge inn, og uten tilgang en vei til å bytte konto. Admin har unntak per
 person (en rettighet gitt eller tatt bort, f.eks. `station:10042`), og å fjerne en person krever to trykk.
-Under app.hofstad.net slipper ikke den samlede siden gjennom `/api/konto/admin` og `/api/konto/tokens`, så Admin og
-Tokener sender videre til delens egen adresse (den man står i hvis man har den, ellers Status, Flylogg eller Været).
+Under app.hofstad.net slipper ikke den samlede siden gjennom `/api/konto/admin` og `/api/konto/tokens`, så Admin sender
+videre til delens egen adresse (den man står i hvis man har den, ellers Status, Flylogg eller Været), og Innstillinger
+viser en lenke dit i stedet for tokenene.
 
 ## Slik henger det sammen
 
@@ -134,7 +144,7 @@ og røyktesten i hofstadnet/operations (`crosscheck.json`) passer på at kopiene
   ```
 
   SQL-en tømmer tabellene og legger inn radene fra kopien, unntatt tokenene: et token som ble trukket tilbake etter
-  kopien, skal ikke bli gyldig igjen, så alle lager nye i Konto › Tokener (`--behold-tokener` legger dem inn, bare når
+  kopien, skal ikke bli gyldig igjen, så alle lager nye i Konto › Innstillinger › Tokener (`--behold-tokener` legger dem inn, bare når
   ingen er trukket tilbake siden). Skriptet stopper hvis en tabell mangler eller står to ganger i manifestet, og sier
   hvor mange personer og Admin kopien har. Gå gjennom Konto › Admin før sidene tas i bruk igjen.
 

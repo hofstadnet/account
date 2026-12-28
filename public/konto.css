@@ -22,3 +22,8 @@ label.check{flex-direction:row;align-items:center;gap:8px}
 .secret{font:14px var(--mono);background:var(--warn-bg);color:var(--warn);padding:12px;border-radius:10px;overflow-wrap:anywhere;margin:10px 0}
 .badges{display:flex;flex-wrap:wrap;gap:10px}
 .grants-d{margin-top:6px;font-size:14px}.grants-d summary{cursor:pointer;color:var(--link)}.grants ul{margin:6px 0;padding-left:18px}.grants form{margin-top:6px}.grants input{width:150px}
+.links{list-style:none;margin:0;padding:0;display:grid;gap:4px 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.links li{padding:8px 0;border-bottom:1px solid var(--rule)}.links a{text-decoration:none;color:var(--ink)}.links a:hover strong{text-decoration:underline}
+.links .part{font-size:12px;font-weight:600;color:var(--soft);text-transform:uppercase;letter-spacing:.04em}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button[aria-pressed=true]{background:var(--primary);color:var(--on-primary);border-color:transparent}
+.tok{margin-top:24px}.tok>h2{margin:0}

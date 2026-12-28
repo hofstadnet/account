@@ -98,7 +98,7 @@ Slik tar en del pakken i bruk (Status gjorde det først):
   også øverst i Mer på mobil). Lokalt gir `mountShell({ underApp: true })` det samme. Menyen til delen man står i,
   kommer etter Felles;
   et punkt med id `sok` skjules der, for Felles har søk. På «I dag» vises ingen delmeny.
-  Søk i Felles åpner et søkevindu over siden man står på, på PC og mobil (`search.js`, lastes først ved bruk), med treff
+  Søk i Felles åpner et søkevindu over siden man står på, på PC midt på og på mobil som et kompakt felt øverst (`search.js`, lastes først ved bruk), med treff
   fra `<del>/api/produkt/v1/sok?q=` i delene personen har. `/` eller Ctrl+K åpner det også. Lenken går til `sok` på app,
   som er reserven når vinduet ikke kan åpnes, og forsiden på app åpner vinduet med `?q=`. Nivåmerket og Konto krever
   fortsatt innlogging.

@@ -6,7 +6,8 @@ const NS = 'http://www.w3.org/2000/svg';
 const LINE = {
   vaeret: ['0 0 32 32', 'M6 12h13a4 4 0 1 0-4-4M6 17h18a4 4 0 1 1-4 4M6 22h9'],
   status: ['0 0 32 32', 'M4 17h6l3-8 6 15 3-7h6'],
-  flylogg: ['0 0 24 24', 'M2 10C6 4 18 4 22 10l-10 10z'],
+  // Termikkspor: sporet etter en tur med en sving i termikken (valgt av eieren 28.12.2026).
+  flylogg: ['0 0 32 32', 'M4 28C8 27 10 24 11 20C12 14 21 13 21 18C21 22.5 14 22.5 14 18C14 12 20 8 28 5'],
   konto: ['0 0 24 24', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21a8 8 0 0 1 16 0'],
   sok: ['0 0 24 24', 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z', 'M20 20l-4-4'],
   idag: ['0 0 24 24', 'M4 11l8-7 8 7', 'M6 10v10h12V10'],

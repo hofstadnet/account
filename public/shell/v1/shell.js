@@ -10,7 +10,7 @@
 //   href er relativ til delens rot. Høyst 12, høyst ett med primary (egen knapp i menyen, pluss i bunnmenyen).
 //   group er overskriften punktet står under; punkter uten group står øverst uten overskrift.
 // - health: valgfri funksjon som gir 'ok', 'degraded' eller 'down' for driftsprikken. Uten den vises ingen prikk.
-// - search (bare app): søkefeltet, som går til sok?q=.
+// - search: ikke i bruk lenger. Søk står i «Felles» under app og åpner søket over siden man står på (search.js).
 // Toppfeltet viser bare delene personen har tilgang til (svaret fra api/konto/me). Svarer ikke Konto, vises bare den
 // delen man står i, og ingen nivåmerke. Temaknappen har data-theme-toggle, så theme.js på siden gjør selve byttet.
 import { icon, logo, ICONS } from './icons.js';
@@ -90,7 +90,7 @@ async function loadMe(root) {
   } catch { return null; }
 }
 
-function topbar(el, { part, app, root, appRoot, me, search, health }) {
+function topbar(el, { part, app, root, appRoot, me, health }) {
   const cur = PARTS.find((p) => p.id === part);
   const bar = h('div', 'hn-top-in');
   // Merket: på app.hofstad.net (skallet eller en del under det) Hofstad.NET-merket til forsiden på app, ellers delens
@@ -114,7 +114,6 @@ function topbar(el, { part, app, root, appRoot, me, search, health }) {
     bar.append(sw);
   }
   bar.append(h('span', 'hn-grow'));
-  if (search && onApp) bar.append(searchForm(appRoot));
   bar.append(healthDot(health));
   if (me?.level) {
     const a = link(new URL('konto/', root).pathname, 'hn-konto', levelBadge(me.level.id, me.level.name));
@@ -134,13 +133,13 @@ function topbar(el, { part, app, root, appRoot, me, search, health }) {
 }
 
 /** Menyen som data: seksjoner med valgfri overskrift (delens logo og navn på app), og grupper inni dem. */
-export function buildMenu({ part, app, root, appRoot, items, me, search }) {
+export function buildMenu({ part, app, root, appRoot, items, me }) {
   const onApp = app || !!appRoot;
   const sections = [];
   if (onApp) {
-    // Søk står som felt på forsiden til app, ellers som punkt
-    const felles = [{ id: 'idag', label: 'I dag', url: appRoot.href, ico: 'idag' }];
-    if (!(app && search)) felles.push({ id: 'sok', label: 'Søk', url: new URL('sok', appRoot).href, ico: 'sok' });
+    // Søk åpner søket over siden man står på (search.js). Adressen sok er reserven når det ikke går.
+    const felles = [{ id: 'idag', label: 'I dag', url: appRoot.href, ico: 'idag' },
+      { id: 'sok', label: 'Søk', url: new URL('sok', appRoot).href, ico: 'sok', search: true }];
     sections.push({ head: { text: 'Felles' }, groups: [{ name: null, items: felles }] });
   }
   if (onApp) {
@@ -179,6 +178,7 @@ export function pickTabs(items, n) {
 function navLink(i, cls) {
   const a = link(i.url, `${cls}${i.primary ? ' hn-cta' : ''}${i.ext ? ' hn-ext' : ''}`);
   a.append(i.logo ? logo(i.logo) : i.mark ? icon('hofstadnet', { cls: 'hn-mark-s' }) : icon(i.ico || 'pil'), h('span', 'hn-l', i.label));
+  if (i.search) a.dataset.hnSearch = '';
   if (i.ext) { a.append(icon('ekstern', { cls: 'hn-ext-mark' })); a.rel = 'noopener'; }
   else if (i.part !== undefined) { a.dataset.part = ''; if (i.part) a.setAttribute('aria-current', 'true'); }
   else if (isActive(i.url)) a.setAttribute('aria-current', 'page');
@@ -330,7 +330,6 @@ function nav(el, opts) {
   const head = h('div', 'hn-side-top');
   head.append(brand, healthDot(opts.health));
   side.append(head);
-  if (opts.search && onApp) side.append(searchForm(appRoot));
   const list = h('div', 'hn-side-list');
   const nested = sections.find((x) => x.under);
   for (const el of renderSections(sections.filter((x) => !x.under), 'hn-side')) {
@@ -354,7 +353,8 @@ function nav(el, opts) {
   const bottom = h('div', 'hn-bottom');
   const add = (s) => {
     const a = link(s.url, 'hn-bottom-a', s.logo ? logo(s.logo) : icon(s.ico || 'pil'), h('span', null, s.label));
-    if (isActive(s.url)) a.setAttribute('aria-current', 'page');
+    if (s.search) a.dataset.hnSearch = '';
+    else if (isActive(s.url)) a.setAttribute('aria-current', 'page');
     bottom.append(a);
   };
   slots.slice(0, 2).forEach(add);
@@ -393,12 +393,43 @@ function nav(el, opts) {
   el.replaceChildren(side, bottom, sheet);
 }
 
-function searchForm(appRoot) {
-  const f = h('form', 'hn-search');
-  f.action = new URL('sok', appRoot).pathname; f.method = 'get'; f.setAttribute('role', 'search');
-  const i = h('input'); i.type = 'search'; i.name = 'q'; i.placeholder = 'Søk i sted, stasjon, tur'; i.minLength = 2; i.setAttribute('aria-label', 'Søk');
-  f.append(icon('sok'), i);
-  return f;
+// Søket i Felles: delene personen har og roten på app, satt når menyen tegnes med svaret fra Konto.
+let searchCtx = null;
+/** Delene søket skal gå i: de personen har (me.sites), i fast rekkefølge. */
+export function searchParts(me) {
+  const has = new Set(Array.isArray(me?.sites) ? me.sites : []);
+  return PARTS.filter((p) => has.has(p.id)).map((p) => ({ id: p.id, name: p.name }));
+}
+/** Åpner søket over siden. Går ikke det (ingen meny ennå, eller search.js lastes ikke), gir den false. */
+export async function openSearch(q = '') {
+  if (!searchCtx) return false;
+  sheetClose();
+  try {
+    const m = await import('./search.js');
+    return m.openSearch({ ...searchCtx, q }) === true;
+  } catch { return false; }
+}
+let searchListening = false;
+function listenSearch() {
+  if (searchListening) return;
+  searchListening = true;
+  document.addEventListener('click', (e) => {
+    const a = e.target instanceof Element ? e.target.closest('a[data-hn-search]') : null;
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button > 0) return;
+    e.preventDefault();
+    openSearch().then((ok) => { if (!ok) location.href = a.href; });
+  });
+  // «/» eller Ctrl+K (Cmd+K) åpner søket, når man ikke står i et felt
+  document.addEventListener('keydown', (e) => {
+    if (!searchCtx || e.defaultPrevented) return;
+    const k = (e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k';
+    const slash = e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey;
+    if (!k && !slash) return;
+    const t = e.target;
+    if (slash && t instanceof Element && (t.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]'))) return;
+    e.preventDefault();
+    openSearch();
+  });
 }
 
 let escListening = false;
@@ -436,7 +467,7 @@ export async function mountShell(opts = {}) {
   const appRoot = app ? root : onAppHost(location) || opts.underApp === true ? new URL('/', location.origin) : null;
   // Helsesjekken kjøres én gang per side, selv om toppfeltet og menyen tegnes på nytt
   const health = typeof opts.health === 'function' ? Promise.resolve().then(opts.health).catch(() => null) : null;
-  const base = { part, app, root, appRoot, items, search: opts.search === true, health };
+  const base = { part, app, root, appRoot, items, health };
   // Først uten Konto, så siden har toppfelt med en gang. Så på nytt når svaret kommer.
   // Uten innlogging bare toppfeltet (merket, delene, tema og Logg inn). Sidemenyen og bunnmenyen kommer når
   // delen gir menypunkter og Konto kjenner personen. Har delen punkter, tegnes menyen med en gang, så innloggede
@@ -450,6 +481,7 @@ export async function mountShell(opts = {}) {
   side(!app && items.length > 0, null);
   document.body.classList.add('hn-shell');
   listenEsc();
+  if (appRoot) listenSearch();
   if (!shellListening) {
     shellListening = true;
     const sync = () => document.querySelectorAll('.hn-nav a[href]:not([data-part])').forEach((a) => { if (isActive(a.href)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
@@ -460,5 +492,11 @@ export async function mountShell(opts = {}) {
   if (top && me) topbar(top, { ...base, me });
   // side: true gir sidemenyen også uten egne punkter (Konto-siden, der Innstillinger og Admin ligger i knappen nederst)
   side(!!me && (app || items.length > 0 || opts.side === true), me);
+  // Søket i Felles: bare under app, og bare innlogget. Forsiden på app åpner det med ?q= (reserven sok?q= sender dit).
+  searchCtx = appRoot && me ? { appRoot: appRoot.href, parts: searchParts(me) } : null;
+  if (app && searchCtx) {
+    const q = (new URLSearchParams(location.search).get('q') || '').trim();
+    if (q) openSearch(q);
+  }
   return { me };
 }

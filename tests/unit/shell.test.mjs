@@ -175,6 +175,27 @@ test('utloggingen rydder det delene har meldt fra om, og lar resten stå', async
   await new Promise((ok) => setTimeout(ok, 20));
   assert.equal(loc.href, 'https://app.example.invalid/cdn-cgi/access/logout');
   assert.equal(store.has('flylogg.localOwner'), false);
+
+  // En del med noe som ikke er lagret, spør først. Vil personen bli, slettes ingenting og man blir på siden.
+  const { mayLogout } = await import('../../public/shell/v1/local.js');
+  store.set('hn.lokalt.flylogg', JSON.stringify({ ls: ['flylogg.localOwner'] })); store.set('flylogg.localOwner', 'u3');
+  let svar = false, spurt = 0, stopped = false;
+  const env2 = { ...env, Element: El, location: { href: 'https://app.example.invalid/flylogg/' }, hnLeaveChecks: [() => { spurt++; return svar; }] };
+  let h2 = null; guardLogout({ addEventListener: (_, fn) => { h2 = fn; } }, env2);
+  h2({ target: new El('/cdn-cgi/access/logout'), preventDefault() {}, stopImmediatePropagation() { stopped = true; } });
+  await new Promise((ok) => setTimeout(ok, 20));
+  assert.equal(spurt, 1);
+  assert.equal(stopped, true);
+  assert.equal(store.get('flylogg.localOwner'), 'u3');
+  assert.equal(env2.location.href, 'https://app.example.invalid/flylogg/');
+  svar = undefined;
+  h2({ target: new El('/cdn-cgi/access/logout'), preventDefault() {}, stopImmediatePropagation() {} });
+  await new Promise((ok) => setTimeout(ok, 20));
+  assert.equal(store.has('flylogg.localOwner'), false);
+  assert.equal(env2.location.href, 'https://app.example.invalid/cdn-cgi/access/logout');
+  // En feil i en del stopper ikke utloggingen
+  assert.equal(mayLogout({ hnLeaveChecks: [() => { throw new Error('x'); }] }), true);
+  assert.equal(mayLogout({}), true);
 });
 
 test('søket i Felles: vinduet over siden, i alle delene personen har', async () => {

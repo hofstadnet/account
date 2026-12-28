@@ -4,11 +4,13 @@
 //
 // - /konto/…: skallet (HTML, JS, CSS) fra public/, med egen streng CSP.
 // - /api/konto/me, /tokens: for den innloggede.
+// - /api/konto/prefs: innstillinger som følger den innloggede mellom enheter, per side (src/prefs.js).
 // - /api/konto/admin/…: bare Admin. Personer, nivåer og loggen.
 // Skriving krever JSON og samme opprinnelse. Loggene får aldri adresser, tokener eller innhold fra forespørselen.
 
 import { ensureSchema, audit, LEVEL_IDS } from './store.js';
 import { SITES, RIGHT, isEmail, lower, emailHash, emailHint, cleanSites, parseList, resolve, isOwner } from './access.js';
+import { getPrefs, setPref } from './prefs.js';
 import { listTokens, createToken, deleteToken, DAYS, MULTI_MAX_DAYS } from './tokens.js';
 
 const SEC = {
@@ -21,11 +23,14 @@ export const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...SEC } });
 const err = (status, error) => json({ ok: false, error }, status);
 
-export function sameSiteWrite(req) {
+// Den samlede siden (APP_ORIGINS, hofstadnet/app beslutning 0002) viser delene under en sti over service binding. Der
+// kommer skrivingen fra app.hofstad.net, mens adressen Konto ser, er delens egen.
+export function sameSiteWrite(req, env = {}) {
   const site = req.headers.get('Sec-Fetch-Site');
   if (site && site !== 'same-origin') return false;
   const origin = req.headers.get('Origin');
-  if (origin && origin !== new URL(req.url).origin) return false;
+  const apps = String(env.APP_ORIGINS || '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (origin && origin !== new URL(req.url).origin && !apps.includes(origin)) return false;
   if (req.method === 'DELETE') return true;
   return (req.headers.get('Content-Type') || '').toLowerCase().startsWith('application/json');
 }
@@ -105,7 +110,7 @@ export async function handle(req, env, who, now = Date.now()) {
   await ensureSchema(db);
   const me = await resolve(env, who.email, now);
   if (!me || !me.eff.sites.includes(who.site)) return err(403, 'Ingen tilgang');
-  if (req.method !== 'GET' && !sameSiteWrite(req)) return err(403, 'Bare fra samme side');
+  if (req.method !== 'GET' && !sameSiteWrite(req, env)) return err(403, 'Bare fra samme side');
   const sub = path.slice('/api/konto'.length);
 
   try {
@@ -117,6 +122,13 @@ export async function handle(req, env, who, now = Date.now()) {
     if (sub === '/tokens' && req.method === 'POST') {
       const r = await createToken(db, me, await body(req), now);
       return r.error ? err(400, r.error) : json({ ok: true, ...r });
+    }
+    if (sub === '/prefs' && req.method === 'GET') return json({ ok: true, id: me.person.id, site: who.site, prefs: await getPrefs(db, me.person.id, who.site) });
+    const pk = sub.match(/^\/prefs\/([A-Za-z0-9]{1,40})$/);
+    if (pk && (req.method === 'PUT' || req.method === 'DELETE')) {
+      const v = req.method === 'DELETE' ? null : (await body(req)).v;
+      const r = await setPref(db, me.person.id, who.site, pk[1], v, now);
+      return r.error ? err(r.status, r.error) : json({ ok: true, at: r.at });
     }
     const td = sub.match(/^\/tokens\/(t[A-Za-z0-9_-]{8,20})$/);
     if (td && req.method === 'DELETE') return (await deleteToken(db, me, td[1], now)) ? json({ ok: true }) : err(404, 'Fant ikke tokenet');
@@ -161,6 +173,7 @@ export async function handle(req, env, who, now = Date.now()) {
       await db.batch([
         db.prepare('DELETE FROM tokens WHERE person_id = ?1').bind(pm[1]),
         db.prepare('DELETE FROM grants WHERE person_id = ?1').bind(pm[1]),
+        db.prepare('DELETE FROM prefs WHERE person_id = ?1').bind(pm[1]),
         db.prepare('DELETE FROM people WHERE id = ?1').bind(pm[1]),
       ]);
       await audit(db, me.person.id, 'person.fjernet', pm[1], null, now);

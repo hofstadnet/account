@@ -6,6 +6,7 @@
 // - levels: nivåene. Id-en er fast og brukes i koden; navnet og rettighetene endres av admin.
 // - tokens: tokener til API og MCP. Bare SHA-256 av tokenet, hvilke sider det gjelder, og utløp.
 // - log: hvem som endret hva. Bare id-er, aldri adresser eller tokener.
+// - prefs: innstillinger som følger personen mellom enheter (src/prefs.js): person, side, nøkkel, liten JSON-verdi, tid.
 // - app_kv: når jobbene (rydding, sikkerhetskopi) sist gikk og om de lyktes. Bare tid og ja/nei.
 
 export const LEVEL_IDS = ['basic', 'premium', 'vip', 'admin'];
@@ -37,6 +38,9 @@ const TABLES = [
     at INTEGER NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT, detail TEXT)`,
   'CREATE INDEX IF NOT EXISTS log_at ON log (at)',
   'CREATE TABLE IF NOT EXISTS app_kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)',
+  `CREATE TABLE IF NOT EXISTS prefs (
+    person_id TEXT NOT NULL, site TEXT NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL, updated_at INTEGER NOT NULL,
+    PRIMARY KEY (person_id, site, k)) WITHOUT ROWID`,
 ];
 
 let ready = null;

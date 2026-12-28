@@ -14,13 +14,15 @@
 // - Personene, nivåene og unntakene er som i kopien. Skriptet sier hvor mange som er Admin og har tilgang, og loggen
 //   (log) viser hva som ble endret før kopien. Gå gjennom Konto › Admin før sidene tas i bruk igjen: fjern dem som
 //   skulle vært fjernet, og ta bort tilgang som var tatt bort.
-// - Alle tabellene må stå nøyaktig én gang i manifestet, ellers stopper skriptet.
+// - Alle tabellene må stå nøyaktig én gang i manifestet, ellers stopper skriptet. prefs (innstillinger mellom enheter)
+//   kom med i kopien 28.12.2026 og kan mangle i eldre kopier: da står tabellen urørt.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
-const TABLES = ['people', 'grants', 'levels', 'tokens', 'log'];
+const TABLES = ['people', 'grants', 'levels', 'tokens', 'log', 'prefs'];
+const OPTIONAL = ['prefs'];
 const COL = /^[a-z_]+$/;
 const lit = (v) => (v == null ? 'NULL' : typeof v === 'number' ? (Number.isFinite(v) ? String(v) : 'NULL') : `'${String(v).replace(/'/g, "''")}'`);
 
@@ -34,6 +36,7 @@ export function buildRestore(files, { keepTokens = false } = {}) {
   const seen = man.parts.map((p) => p?.table);
   for (const t of TABLES) {
     const n = seen.filter((x) => x === t).length;
+    if (n === 0 && OPTIONAL.includes(t)) continue;
     if (n !== 1) throw new Error(n ? `${t} står ${n} ganger i manifestet` : `${t} mangler i manifestet`);
   }
   const out = ['PRAGMA defer_foreign_keys = true;'];

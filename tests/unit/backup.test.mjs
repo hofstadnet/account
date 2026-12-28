@@ -122,4 +122,8 @@ test('gjenopprettingen gjør ikke tokener gyldige igjen, og krever alle tabellen
   assert.throws(() => buildRestore(twice), /2 ganger/);
   const missing = { ...files, 'manifest.json': JSON.stringify({ ...man, parts: man.parts.filter((p) => p.table !== 'grants') }) };
   assert.throws(() => buildRestore(missing), /grants mangler/);
+  // Eldre kopier uten innstillingene (prefs) kan fortsatt gjenopprettes, og da står prefs urørt
+  const old = { ...files, 'manifest.json': JSON.stringify({ ...man, parts: man.parts.filter((p) => p.table !== 'prefs') }) };
+  assert.doesNotMatch(buildRestore(old).sql, /prefs/);
+  assert.ok(man.parts.some((p) => p.table === 'prefs'), 'nye kopier har med innstillingene');
 });

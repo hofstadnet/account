@@ -4,6 +4,7 @@
 // Det du ikke har tilgang til, vises ikke. Nivå og sider hentes på nytt når fanen får fokus igjen.
 
 import { levelBadge } from './shell/badges.js';
+import { guardLogout } from './shell/v1/local.js';
 
 // Under app.hofstad.net går lenkene til delene der, ellers til delenes egne adresser
 const ON_APP = /^app\./.test(location.hostname);
@@ -101,6 +102,8 @@ async function shell() {
   } catch { /* uten meny virker siden fortsatt */ }
 }
 
+// Logg ut: lokale data om brukeren fra alle delene ryddes først (shell/v1/local.js)
+guardLogout(document);
 // Logg ut i menyen: ta også bort merket for felles innlogging, som før
 document.addEventListener('click', (e) => {
   if (e.target.closest?.('a[href="/cdn-cgi/access/logout"]')) document.cookie = 'hn_innlogget=; Max-Age=0; Path=/; Domain=hofstad.net; Secure; SameSite=Lax';

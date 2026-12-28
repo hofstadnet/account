@@ -105,3 +105,43 @@ test('Mer lukkes ved valg og når adressen skifter', () => {
   assert.match(src, /sheet\.addEventListener\('click', \(e\) => \{ if \(e\.target\.closest\('a\[href\]'\)\) close\(\)/);
   assert.match(src, /addEventListener\('hashchange', \(\) => \{ sync\(\); sheetClose\(\); \}\)/);
 });
+
+test('utloggingen rydder det delene har meldt fra om, og lar resten stå', async () => {
+  const { clearLocalData, guardLogout } = await import('../../public/shell/v1/local.js');
+  const store = new Map([
+    ['hn.lokalt.flylogg', JSON.stringify({ ls: ['flylogg.extAir', 'flylogg.localOwner'], caches: ['flylogg-turer'], idb: ['flylogg-delt'] })],
+    ['hn.lokalt.ugyldig', '{ikke json'],
+    ['flylogg.extAir', '1'], ['flylogg.localOwner', 'u1'], ['hn_tema', 'dark'], ['wx.favorites', '[]'],
+  ]);
+  const ls = { get length() { return store.size; }, key: (i) => [...store.keys()][i] ?? null, getItem: (k) => store.get(k) ?? null, removeItem: (k) => store.delete(k) };
+  const gone = { caches: [], idb: [] };
+  const env = {
+    localStorage: ls,
+    caches: { delete: async (n) => { gone.caches.push(n); return true; } },
+    indexedDB: { deleteDatabase: (n) => { gone.idb.push(n); const q = {}; setTimeout(() => q.onsuccess?.(), 0); return q; } },
+  };
+  const r = await clearLocalData(env);
+  assert.deepEqual(r, { ls: 2, caches: 1, idb: 1 });
+  assert.deepEqual([...store.keys()].sort(), ['hn_tema', 'wx.favorites']);
+  assert.deepEqual(gone, { caches: ['flylogg-turer'], idb: ['flylogg-delt'] });
+  // En database som aldri svarer, holder ikke utloggingen igjen
+  store.set('hn.lokalt.x', JSON.stringify({ idb: ['henger'] }));
+  const t = Date.now();
+  await clearLocalData({ ...env, indexedDB: { deleteDatabase: () => ({}) } }, 50);
+  assert.ok(Date.now() - t < 1000);
+
+  // Klikk på «Logg ut»: rydder og går så til utloggingen hos Access. Andre lenker får være.
+  class El { constructor(href) { this.href = 'https://app.example.invalid' + href; this.h = href; } closest() { return this; } getAttribute() { return this.h; } }
+  let handler = null; const doc = { addEventListener: (_, fn) => { handler = fn; } };
+  const loc = { href: 'https://app.example.invalid/flylogg/' };
+  store.set('hn.lokalt.flylogg', JSON.stringify({ ls: ['flylogg.localOwner'] })); store.set('flylogg.localOwner', 'u2');
+  guardLogout(doc, { ...env, Element: El, location: loc });
+  let prevented = false;
+  handler({ target: new El('/flylogg/#/turer'), preventDefault: () => { prevented = true; } });
+  assert.equal(prevented, false);
+  handler({ target: new El('/cdn-cgi/access/logout'), preventDefault: () => { prevented = true; } });
+  assert.equal(prevented, true);
+  await new Promise((ok) => setTimeout(ok, 20));
+  assert.equal(loc.href, 'https://app.example.invalid/cdn-cgi/access/logout');
+  assert.equal(store.has('flylogg.localOwner'), false);
+});

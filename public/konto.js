@@ -8,6 +8,7 @@
 
 import { levelBadge } from './shell/badges.js';
 import { guardLogout } from './shell/v1/local.js';
+import { collect } from './eksport.js';
 
 // Under app.hofstad.net går lenkene til delene der, ellers til delenes egne adresser
 const ON_APP = /^app\./.test(location.hostname);
@@ -169,6 +170,7 @@ async function konto() {
       visning()),
   ];
   if (mine.length) out.push(h('section', { class: 'card' }, h('h2', {}, 'I delene'), linkList(mine, (x) => partUrl(x.site, x.path))));
+  out.push(lastNed());
   if (hasTokens()) {
     const own = ownSite();
     out.push(h('section', { id: 'tokener', class: 'tok' }, h('h2', {}, 'Tokener til API og MCP'),
@@ -177,6 +179,29 @@ async function konto() {
   }
   if (me.admin) out.push(h('section', { class: 'card' }, h('h2', {}, 'Admin'), h('p', {}, h('a', { class: 'hn-btn', href: `${BASE}/konto/admin` }, 'Brukere, tilgang og administrasjon i delene'))));
   return out;
+}
+
+// «Last ned alt ditt»: kontoen og dataene i delene i én ZIP (public/eksport.js)
+function lastNed() {
+  const st = h('p', { class: 'note', 'aria-live': 'polite' });
+  const btn = h('button', { type: 'button', class: 'hn-btn primary', id: 'lastned', onclick: async () => {
+    btn.disabled = true;
+    try {
+      const where = { base: BASE, onApp: ON_APP, part: currentPart(), origin: location.origin };
+      const r = await collect(me, where, { onProgress: (t) => { st.textContent = t; } });
+      const a = h('a', { href: URL.createObjectURL(r.blob), download: r.name });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      const size = r.blob.size < 1048576 ? `${Math.max(1, Math.round(r.blob.size / 1024))} kB` : `${(r.blob.size / 1048576).toLocaleString('nb-NO', { maximumFractionDigits: 1 })} MB`;
+      st.textContent = `Lastet ned ${r.name} (${size}, ${r.summary.files} filer).` + (r.summary.missing.length ? ' Noe kom ikke med: se LESMEG.txt i arkivet, og prøv igjen.' : '');
+    } catch (err) { st.textContent = `Kunne ikke laste ned: ${err.message}`; }
+    btn.disabled = false;
+  } }, 'Last ned alt ditt (ZIP)');
+  const here = ON_APP ? 'fra alle sidene dine' : `fra Konto og ${SITES[currentPart()]?.name || 'denne siden'}`;
+  return h('section', { class: 'card', id: 'alt-ditt' }, h('h2', {}, 'Last ned alt ditt'),
+    h('p', { class: 'note' }, `Alt om deg ${here} i én fil: kontoen og valgene dine, turene som JSON og CSV, sporene som IGC, GPX eller KML, utstyret og profilen. Bare dine egne data, aldri andres turer, og aldri tokener.`),
+    ON_APP ? null : h('p', { class: 'note' }, 'På app.hofstad.net/konto/ kommer alle sidene med i samme fil.'),
+    h('p', {}, btn), st);
 }
 
 async function tokener() {

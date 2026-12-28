@@ -59,6 +59,21 @@ behandle det som ukjent, ikke som nei, og bare slippe inn eieren.
 Rettighetene: `history:all`, `forecast:all`, `thermal`, `api`, `mcp`, `private`, `webcam`, og `station:<nummer>` for
 unntak. `deny` er det admin har tatt bort for personen, for eksempel en stasjon som skal skjules.
 
+## Last ned alt ditt
+
+Innstillinger har «Last ned alt ditt»: alt sidene har om personen i én ZIP, laget i nettleseren (`public/eksport.js`,
+`public/zip.js`, uten pakker).
+
+- `konto/konto.json` fra `GET /api/konto/eksport`: navn, forkortet adresse, nivå, sider, rettigheter og unntak, valgene
+  mellom enhetene (alle sider), tokenene (navn, sider og datoer, aldri sjekksummen) og loggen over endringer på kontoen
+  (bare tid, handling og om det var «deg» eller «admin»). Ingenting om andre.
+- `<del>/…` fra hver del (`api/produkt/v1/eksport`, kontrakten i hofstadnet/app `docs/produkt.md`): små filer står i
+  svaret, store (sporene) hentes én og én, høyst fire samtidig. Bare stier uten `..` og bare samme opprinnelse.
+- `LESMEG.txt`: hva som er med og formatene, og hva som ikke kunne hentes.
+
+På app.hofstad.net kommer alle delene med. På en dels egen adresse bare den delen, fordi siden bare henter fra egen
+opprinnelse (CSP), og LESMEG.txt sier hvor resten hentes. Været og Status har ingen egne data om personen.
+
 ## Innstillinger mellom enheter
 
 Små valg som skal følge personen til alle enhetene og adressene (wx.hofstad.net og app.hofstad.net), som

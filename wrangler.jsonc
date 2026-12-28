@@ -11,7 +11,7 @@
   "dev": { "ip": "127.0.0.1", "port": 4345, "local_protocol": "http", "host": "localhost" },
   // Konto-siden (HTML, JS, CSS) leveres bare gjennom handle(), aldri direkte
   // Teamet i Access. Konto sjekker JWT-en i /api/konto/ selv (src/jwt.js). Ikke hemmelig: står også hos Flylogg.
-  "vars": { "ACCESS_TEAM_DOMAIN": "yellow-sun-72e5.cloudflareaccess.com" },
+  "vars": { "ACCESS_TEAM_DOMAIN": "yellow-sun-72e5.cloudflareaccess.com", "APP_ORIGINS": "https://app.hofstad.net" },
   "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": true },
   "d1_databases": [
     { "binding": "ACCOUNT_DB", "database_name": "hofstadnet-account" }

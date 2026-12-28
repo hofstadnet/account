@@ -167,6 +167,11 @@ test('innstillinger følger personen mellom enheter, per side, og slettes med pe
   const cross = await handle(new Request('https://flights.example.invalid/api/konto/prefs/favorites', { method: 'PUT', body: '{"v":[]}',
     headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'cross-site' } }), e, { email: ola, site: 'vaeret' });
   assert.equal(cross.status, 403);
+  // Gjennom den samlede siden (APP_ORIGINS) kommer skrivingen fra den adressen, med delens egen adresse i forespørselen
+  const viaApp = (env2) => handle(new Request('https://flights.example.invalid/api/konto/prefs/favorites', { method: 'PUT', body: '{"v":["s9"]}',
+    headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin', Origin: 'https://app.example.invalid' } }), env2, { email: ola, site: 'vaeret' });
+  assert.equal((await viaApp(e)).status, 403);
+  assert.equal((await viaApp({ ...e, APP_ORIGINS: 'https://app.example.invalid' })).status, 200);
   // Når personen fjernes, forsvinner innstillingene
   assert.equal((await call(e, OWNER, `/api/konto/admin/people/${add.body.id}`, { method: 'DELETE' })).status, 200);
   assert.equal(e.ACCOUNT_DB.raw.prepare('SELECT COUNT(*) AS n FROM prefs').get().n, 0);

@@ -23,11 +23,14 @@ export const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...SEC } });
 const err = (status, error) => json({ ok: false, error }, status);
 
-export function sameSiteWrite(req) {
+// Den samlede siden (APP_ORIGINS, hofstadnet/app beslutning 0002) viser delene under en sti over service binding. Der
+// kommer skrivingen fra app.hofstad.net, mens adressen Konto ser, er delens egen.
+export function sameSiteWrite(req, env = {}) {
   const site = req.headers.get('Sec-Fetch-Site');
   if (site && site !== 'same-origin') return false;
   const origin = req.headers.get('Origin');
-  if (origin && origin !== new URL(req.url).origin) return false;
+  const apps = String(env.APP_ORIGINS || '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (origin && origin !== new URL(req.url).origin && !apps.includes(origin)) return false;
   if (req.method === 'DELETE') return true;
   return (req.headers.get('Content-Type') || '').toLowerCase().startsWith('application/json');
 }
@@ -107,7 +110,7 @@ export async function handle(req, env, who, now = Date.now()) {
   await ensureSchema(db);
   const me = await resolve(env, who.email, now);
   if (!me || !me.eff.sites.includes(who.site)) return err(403, 'Ingen tilgang');
-  if (req.method !== 'GET' && !sameSiteWrite(req)) return err(403, 'Bare fra samme side');
+  if (req.method !== 'GET' && !sameSiteWrite(req, env)) return err(403, 'Bare fra samme side');
   const sub = path.slice('/api/konto'.length);
 
   try {

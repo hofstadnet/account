@@ -77,6 +77,7 @@ favorittstasjonene og området i Flyvær i Været ([beslutning 0003](docs/decisi
   Konto er nede. Første gang en enhet logger inn, slår siden sammen lista i nettleseren med den i Konto, så ingenting
   forsvinner, og sender endringer som ble gjort uten nett når den får kontakt igjen. `id` er personen, så en enhet der
   en annen logger inn, tar den nye personens valg i stedet for å slå dem sammen.
+- Skriving godtas fra delens egen adresse og fra den samlede siden (`APP_ORIGINS` i `wrangler.jsonc`).
 - Slettes når personen fjernes, og er med i sikkerhetskopien.
 
 ## Fellespakken

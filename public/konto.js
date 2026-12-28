@@ -132,6 +132,7 @@ const PART_ADMIN = [
   { site: 'vaeret', path: 'stasjoner', label: 'Stasjoner og kilder', text: 'Stasjonene, kildene og oppsettet for hentingen' },
   { site: 'vaeret', path: 'status', label: 'Drift i Været', text: 'Hentingen per kilde og siste feil' },
   { site: 'status', path: '#/avansert', label: 'Status Avansert', text: 'Jobber, målinger, kostnad, avhengigheter og logg' },
+  { site: 'status', path: '#/avansert/arkitektur', label: 'Arkitektur og datamodell', text: 'Tegning av hele løsningen, flytene, datamodellen og hver tjeneste' },
 ];
 const THEMES = [['light', 'Lys'], ['auto', 'Som systemet'], ['dark', 'Mørk']];
 

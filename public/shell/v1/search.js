@@ -28,6 +28,15 @@ export function mergeHits(appRoot, lists) {
   return out.slice(0, 20);
 }
 
+/** Teksten under søkefeltet: tom med treff, ellers ingen treff, og hvilke deler som ikke svarte (ikke det samme som ingen treff). */
+export function searchMessage(q, hits, lists) {
+  const failed = lists.filter((l) => !l.body).map((l) => l.name || l.part);
+  const miss = failed.length ? ` ${failed.join(' og ')} svarte ikke nå, prøv igjen om litt.` : '';
+  if (hits.length) return miss.trim();
+  if (failed.length && failed.length === lists.length) return `Søket svarer ikke nå. Prøv igjen om litt.`;
+  return `Ingen treff på «${q}».${miss}`;
+}
+
 async function getJson(url, ms = 2500) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), ms);
@@ -61,7 +70,7 @@ async function run(q) {
     li.append(a);
     return li;
   }));
-  msg.textContent = hits.length ? '' : `Ingen treff på «${q}».`;
+  msg.textContent = searchMessage(q, hits, lists);
 }
 
 function build() {

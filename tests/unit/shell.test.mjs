@@ -202,7 +202,14 @@ test('søket i Felles: vinduet over siden, i alle delene personen har', async ()
   const { searchParts } = await import('../../public/shell/v1/shell.js');
   assert.deepEqual(searchParts({ sites: ['status', 'flylogg', 'ukjent'] }).map((p) => p.id), ['flylogg', 'status']);
   assert.deepEqual(searchParts(null), []);
-  const { hitHref, mergeHits } = await import('../../public/shell/v1/search.js');
+  const { hitHref, mergeHits, searchMessage } = await import('../../public/shell/v1/search.js');
+  // En del som ikke svarte, gir ikke «Ingen treff»
+  const ok = { part: 'vaeret', name: 'Været', body: { v: 1, hits: [] } }, down = { part: 'flylogg', name: 'Flylogg', body: null };
+  assert.equal(searchMessage('ab', [], [ok]), 'Ingen treff på «ab».');
+  assert.equal(searchMessage('ab', [], [ok, down]), 'Ingen treff på «ab». Flylogg svarte ikke nå, prøv igjen om litt.');
+  assert.equal(searchMessage('ab', [], [down]), 'Søket svarer ikke nå. Prøv igjen om litt.');
+  assert.equal(searchMessage('ab', [{}], [ok]), '');
+  assert.equal(searchMessage('ab', [{}], [ok, down]), 'Flylogg svarte ikke nå, prøv igjen om litt.');
   const app = new URL('https://app.example.invalid/');
   assert.equal(hitHref(app, 'flylogg', '#/tur/1'), 'https://app.example.invalid/flylogg/#/tur/1');
   assert.equal(hitHref(app, 'vaeret', 'stasjon/7'), 'https://app.example.invalid/vaeret/stasjon/7');

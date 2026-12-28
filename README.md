@@ -135,6 +135,8 @@ Slik tar en del pakken i bruk (Status gjorde det først):
   personen). «I dag» og Søk viser da menyen til den delen, med delen markert i bryteren, så man kommer rett tilbake.
   En ny fane, eller app.hofstad.net åpnet direkte, viser bare Felles og delene til man har vært i en del. «Logg ut»
   glemmer det.
+- `hn-fold` på `<details>` gir en boks som foldes sammen, med pil som dreies når den åpnes. Brukes for detaljer under
+  et svar (Bruk og kostnad i Status), så alle delene folder likt.
 - Sidebytte under app (samme opphav) bruker view transitions i nettleseren: menyen står stille, og bare innholdet tones.
   Uten støtte, eller med redusert bevegelse, byttes siden som før.
 

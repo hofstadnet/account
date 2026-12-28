@@ -234,3 +234,15 @@ a.hn-card:hover { transform: translateY(-1px); }
   .hn-top { view-transition-name: hn-top; }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 120ms; }
 }
+
+/* Boks som foldes sammen (<details class="hn-fold"><summary>…</summary>…</details>): kant i flatefargen, pil som dreies
+   når den åpnes. Pilen står på første linje når overskriften brytes. */
+details.hn-fold { border: 1px solid var(--line, var(--rule)); border-radius: 12px; padding: 0 16px; margin: 10px 0; background: var(--surface); }
+details.hn-fold > summary { display: flex; align-items: baseline; gap: 10px; cursor: pointer; padding: 13px 0; font-weight: 600; list-style: none; }
+details.hn-fold > summary::-webkit-details-marker { display: none; }
+details.hn-fold > summary::before { content: ''; flex: none; align-self: flex-start; width: 7px; height: 7px; margin: .45em 3px 0 1px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .15s; opacity: .7; }
+details.hn-fold[open] > summary::before { transform: rotate(45deg); }
+details.hn-fold > summary:focus-visible { outline: 2px solid var(--focus, currentColor); outline-offset: 2px; border-radius: 6px; }
+details.hn-fold[open] > summary { border-bottom: 1px solid var(--line, var(--rule)); margin-bottom: 12px; }
+details.hn-fold > :last-child { margin-bottom: 16px; }
+@media (prefers-reduced-motion: reduce) { details.hn-fold > summary::before { transition: none; } }

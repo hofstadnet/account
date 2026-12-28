@@ -59,6 +59,5 @@ body.hn :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .hn-logo { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--logo-bg); color: var(--logo-t); flex: none; }
 .hn-logo .hn-ico { width: 22px; height: 22px; stroke-width: 3; opacity: 1; }
 /* Flylogg-vingen er fylt, som på forsiden til Flylogg */
-.hn-logo-flylogg .hn-ico { fill: currentColor; stroke: none; width: 20px; height: 20px; }
 .hn-mark { width: 32px; height: 32px; border-radius: 9px; flex: none; }
 @media (prefers-reduced-motion: reduce) { body.hn * { transition: none !important; animation: none !important; } }

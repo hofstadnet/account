@@ -58,7 +58,8 @@ export function cleanItems(items) {
     if (p) primary = true;
     const g = typeof it.group === 'string' ? it.group : typeof it.group?.label === 'string' ? it.group.label : '';
     out.push({ id: String(it.id || it.href).slice(0, 40), label: it.label.trim().slice(0, 40), href: it.href, primary: p,
-      ico: ICONS.includes(it.icon) ? it.icon : null, group: g.trim().slice(0, 30) || null, tab: it.tab === true });
+      // icon fra delen, ico når punktene kommer tilbake fra minnet i fanen (hn.del), så ikonene er de samme
+      ico: ICONS.includes(it.icon ?? it.ico) ? (it.icon ?? it.ico) : null, group: g.trim().slice(0, 30) || null, tab: it.tab === true });
   }
   return out;
 }

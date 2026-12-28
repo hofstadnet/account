@@ -114,7 +114,7 @@ test('under app: «I dag» viser menyen til delen man kom fra', async () => {
   const appRoot = new URL('https://app.example.invalid/');
   const store = new Map(); const ss = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
   assert.equal(lastPart(appRoot, ss), null, 'ny fane: ingen del');
-  const items = cleanItems([{ id: 'sok', label: 'Søk', href: '#/sok' }, { id: 'turer', label: 'Turer', href: '#/turer' }]);
+  const items = cleanItems([{ id: 'sok', label: 'Søk', href: '#/sok' }, { id: 'turer', label: 'Turer', href: '#/turer', icon: 'sok' }]);
   rememberPart('flylogg', new URL('flylogg/', appRoot), items, ss);
   const last = lastPart(appRoot, ss);
   assert.equal(last.id, 'flylogg');
@@ -122,6 +122,7 @@ test('under app: «I dag» viser menyen til delen man kom fra', async () => {
   assert.deepEqual(home.find((x) => x.parts).groups[0].items.filter((i) => i.part).map((i) => i.id), ['flylogg']);
   const under = home.find((x) => x.under === 'flylogg');
   assert.deepEqual(under.groups.flatMap((g) => g.items.map((i) => i.url)), ['https://app.example.invalid/flylogg/#/turer']);
+  assert.deepEqual(under.groups.flatMap((g) => g.items.map((i) => i.ico)), ['sok'], 'samme ikon som inne i delen');
   // Annet opphav eller ukjent del godtas ikke
   store.set('hn.del', JSON.stringify({ id: 'flylogg', root: 'https://annen.example.invalid/flylogg/', items }));
   assert.equal(lastPart(appRoot, ss), null);

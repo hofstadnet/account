@@ -27,3 +27,10 @@ label.check{flex-direction:row;align-items:center;gap:8px}
 .links .part{font-size:12px;font-weight:600;color:var(--soft);text-transform:uppercase;letter-spacing:.04em}
 .seg{display:flex;flex-wrap:wrap;gap:6px}.seg button[aria-pressed=true]{background:var(--primary);color:var(--on-primary);border-color:transparent}
 .tok{margin-top:24px}.tok>h2{margin:0}
+
+/* iOS zoomer inn når et felt med skrift under 16 px får fokus. På berøringsskjermer har feltene derfor minst 16 px.
+   Zooming sperres ikke (viewport uten maximum-scale), så siden kan fortsatt forstørres. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="color"]),
+  select, textarea { font-size: max(16px, 1em) !important; }
+}

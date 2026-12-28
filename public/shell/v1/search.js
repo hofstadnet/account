@@ -70,7 +70,7 @@ function build() {
   const f = h('form', 'hn-sok-f');
   f.setAttribute('role', 'search');
   const i = h('input');
-  i.type = 'search'; i.name = 'q'; i.placeholder = 'Søk etter sted, stasjon, tur eller pilot'; i.autocomplete = 'off';
+  i.type = 'search'; i.name = 'q'; i.placeholder = 'Sted, stasjon, tur eller pilot'; i.autocomplete = 'off';
   i.maxLength = 100; i.setAttribute('aria-label', 'Søk i alle delene'); i.setAttribute('enterkeyhint', 'search');
   const x = h('button', 'hn-sok-x'); x.type = 'button'; x.setAttribute('aria-label', 'Lukk søket'); x.title = 'Lukk (Esc)';
   x.append(icon('lukk'));
@@ -83,12 +83,13 @@ function build() {
   f.addEventListener('submit', (e) => { e.preventDefault(); clearTimeout(t); run(i.value.trim()); });
   x.addEventListener('click', () => d.close());
   // Klikk utenfor vinduet (på bakgrunnen) lukker, og valg av et treff lukker før man går dit (også hash i samme del)
-  d.addEventListener('click', (e) => {
-    if (e.target.closest?.('a[href]')) { d.close(); return; }
-    if (e.target !== d) return;
-    const r = d.getBoundingClientRect();
-    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
-  });
+  d.addEventListener('click', (e) => { if (e.target.closest?.('a[href]')) d.close(); });
+  // Trykk utenfor: målt mot rammen til vinduet, siden nettlesere sender trykk på bakgrunnen til ulike elementer (dialogen
+  // eller html). Både ned og opp må være utenfor, så et dra fra feltet ikke lukker.
+  const outside = (e) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+  let downOut = false;
+  document.addEventListener('pointerdown', (e) => { downOut = d.open && outside(e); }, true);
+  document.addEventListener('pointerup', (e) => { if (downOut && d.open && outside(e)) d.close(); downOut = false; }, true);
   // Piltastene flytter mellom feltet og treffene
   d.addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;

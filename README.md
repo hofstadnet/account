@@ -95,8 +95,9 @@ Slik tar en del pakken i bruk (Status gjorde det først):
 - Aktivt menypunkt følges ved `hashchange` og `popstate`. På delens egen adresse står delens logo øverst til venstre.
   Under app.hofstad.net (også når en del står under `/<del>/`) står Hofstad.NET-merket med lenke til forsiden på app,
   bytteren viser alltid alle tre delene (de har åpne forsider), og menyen har «Felles» (I dag, og Søk der det ikke er
-  søkefelt) og «Deler» med én linje per del (bytteren på PC). Lokalt gir
-  `mountShell({ underApp: true })` det samme. Menyen til delen man står i, ligger rett under den delen;
+  søkefelt), og delene står som én bryter rett under merket (som temavalget: logo og navn, den man står i markert,
+  også øverst i Mer på mobil). Lokalt gir `mountShell({ underApp: true })` det samme. Menyen til delen man står i,
+  kommer etter Felles;
   et punkt med id `sok` skjules der, for Felles har søk. På «I dag» vises ingen delmeny. Nivåmerket og Konto krever
   fortsatt innlogging.
 - Utlogget (Konto kjenner ikke personen, eller delen gir ingen menypunkter) vises bare toppfeltet: merket, bytteren med

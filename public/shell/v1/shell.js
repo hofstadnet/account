@@ -318,6 +318,20 @@ function healthDot(health) {
   return dot;
 }
 
+/** Bryteren med delene: én flate med et felt per del (logo og navn), den man står i markert. Tåler flere deler
+ * (feltene brytes til ny linje). */
+function partSwitch(items) {
+  const row = h('div', 'hn-parts');
+  row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Deler');
+  for (const i of items) {
+    const a = link(i.url, 'hn-part', logo(i.logo), h('span', null, i.label));
+    a.dataset.part = '';
+    if (i.part) a.setAttribute('aria-current', 'true');
+    row.append(a);
+  }
+  return row;
+}
+
 function nav(el, opts) {
   const { app, root, part, appRoot, me } = opts;
   const onApp = app || !!appRoot;
@@ -330,17 +344,12 @@ function nav(el, opts) {
   const head = h('div', 'hn-side-top');
   head.append(brand, healthDot(opts.health));
   side.append(head);
+  // Delene som én bryter rett under merket (som temavalget nederst), med logo og navn. Menyen til delen man står i,
+  // kommer etter Felles.
+  const partSec = sections.find((x) => x.parts);
+  if (partSec) side.append(partSwitch(partSec.groups[0].items));
   const list = h('div', 'hn-side-list');
-  const nested = sections.find((x) => x.under);
-  for (const el of renderSections(sections.filter((x) => !x.under), 'hn-side')) {
-    list.append(el);
-    if (nested && el.dataset.parts) {
-      const cur = [...el.querySelectorAll('a[aria-current="true"]')][0];
-      const box = h('div', 'hn-side-nested');
-      box.append(...renderSections([nested], 'hn-side'));
-      if (cur) cur.after(box); else el.append(box);
-    }
-  }
+  list.append(...renderSections(sections.filter((x) => !x.parts), 'hn-side'));
   side.append(list, meCard(me, root));
   // Bunnmenyen på mobil: tre faste plasser og pluss i midten, resten under Mer i de samme gruppene
   const flat = sections.flatMap((s) => s.groups.flatMap((g) => g.items));
@@ -366,18 +375,8 @@ function nav(el, opts) {
   slots.slice(2).forEach(add);
   const skip = new Set([...slots.map((s) => s.url), primary?.url].filter(Boolean));
   const sheet = h('div', 'hn-sheet'); sheet.hidden = true; sheet.id = 'hn-sheet';
-  // Mer: delene som en rad med logoflisene øverst, så resten
-  const partSec = sections.find((x) => x.parts);
-  if (partSec) {
-    const row = h('div', 'hn-sheet-parts');
-    for (const i of partSec.groups[0].items) {
-      const a = link(i.url, 'hn-sheet-part', logo(i.logo), h('span', null, i.label));
-      a.dataset.part = '';
-      if (i.part) a.setAttribute('aria-current', 'true');
-      row.append(a);
-    }
-    sheet.append(row);
-  }
+  // Mer: den samme bryteren med delene øverst, så resten
+  if (partSec) sheet.append(partSwitch(partSec.groups[0].items));
   sheet.append(...renderSections(sections.filter((x) => !x.parts), 'hn-sheet', skip));
   if (me) sheet.append(meCard(me, root));
   const m = h('button', 'hn-bottom-a'); m.type = 'button'; m.setAttribute('aria-expanded', 'false'); m.setAttribute('aria-controls', 'hn-sheet');

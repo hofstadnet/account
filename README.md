@@ -94,8 +94,9 @@ Slik tar en del pakken i bruk (Status gjorde det først):
   kan ha `primary`. Punkter med `tab: true` står i bunnmenyen på mobil (høyst tre, ellers de første). Siden skal ikke i tillegg ha en fanerad med de samme valgene.
 - Aktivt menypunkt følges ved `hashchange` og `popstate`. På delens egen adresse står delens logo øverst til venstre.
   Under app.hofstad.net (også når en del står under `/<del>/`) står Hofstad.NET-merket med lenke til forsiden på app,
-  bytteren viser alltid alle tre delene (de har åpne forsider), og menyen har «Felles» (I dag og Søk) og «Deler» med én linje per del (bytteren på PC). Lokalt gir
-  `mountShell({ underApp: true })` det samme. Menyen til delen man står i, ligger rett under den delen;
+  bytteren viser alltid alle tre delene (de har åpne forsider), og menyen har «Felles» (I dag og Søk), og delene står som én bryter rett under merket (som temavalget: logo og navn, den man står i markert,
+  også øverst i Mer på mobil). Lokalt gir `mountShell({ underApp: true })` det samme. Menyen til delen man står i,
+  kommer etter Felles;
   et punkt med id `sok` skjules der, for Felles har søk. På «I dag» vises ingen delmeny.
   Søk i Felles åpner et søkevindu over siden man står på, på PC og mobil (`search.js`, lastes først ved bruk), med treff
   fra `<del>/api/produkt/v1/sok?q=` i delene personen har. `/` eller Ctrl+K åpner det også. Lenken går til `sok` på app,

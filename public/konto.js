@@ -93,12 +93,12 @@ async function partItems() {
   } catch { return []; }
 }
 async function shell() {
-  const items = [{ id: 'konto', label: 'Innstillinger', href: 'konto/', icon: 'innstillinger', group: 'Konto' }];
-  if (me.admin) items.push({ id: 'admin', label: 'Admin', href: 'konto/admin', icon: 'skjold', group: 'Konto' });
+  // Innstillinger og Admin ligger i knappen med navnet nederst i menyen (fellespakken), ikke som egne punkter
+  const items = [];
   const own = (await partItems()).filter((i) => !String(i?.href || '').startsWith('konto'));
   try {
     const m = await import('./shell/v1/shell.js');
-    await m.mountShell({ part: currentPart(), root: `${BASE}/`, items: [...items, ...own.map((i) => ({ ...i, primary: false }))] });
+    await m.mountShell({ part: currentPart(), root: `${BASE}/`, side: true, items: [...items, ...own.map((i) => ({ ...i, primary: false }))] });
 
   } catch { /* uten meny virker siden fortsatt */ }
 }

@@ -12,8 +12,8 @@ Konto samler innstillingene og administrasjonen for alle delene på to sider, s�
 - **Admin** (`/konto/admin`, bare Admin): snarveier til administrasjonen i delene (bare for eieren, på delenes egne
   adresser), gi tilgang, brukerne med nivå, sider og unntak, og nivåene.
 
-Den felles menyen har Innstillinger og Admin (bare for Admin) i gruppen Konto på Konto-siden, og i Hofstad.NET-gruppen
-på alle sidene. Etter dem kommer delens egne punkter når delen gir dem (`api/produkt/v1/meny`). Siden har ingen egen
+Den felles menyen har ingen egne punkter for Innstillinger og Admin: knappen nederst med navnet og nivået åpner
+Innstillinger, Admin (bare for Admin) og Logg ut, i sidemenyen på PC og nederst i Mer på mobil. Delens egne punkter kommer når delen gir dem (`api/produkt/v1/meny`). Siden har ingen egen
 fanerad.
 Uten innlogging viser den en knapp for å logge inn, og uten tilgang en vei til å bytte konto. Admin har unntak per
 person (en rettighet gitt eller tatt bort, f.eks. `station:10042`), og å fjerne en person krever to trykk.

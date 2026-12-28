@@ -163,12 +163,7 @@ export function buildMenu({ part, app, root, appRoot, items, me, search }) {
     }
     if (part) others.push({ id: 'app', label: 'Alt samlet', mark: true, url: `${APP}${part}/`, ext: true });
   }
-  const kontoUrl = new URL('konto/', root).href;
-  // Innstillinger og Admin samlet i Konto for alle delene (/konto/ og /konto/admin), med mindre siden alt har dem
-  if (me && !sections.some((x) => x.groups.some((g) => g.items.some((i) => i.url === kontoUrl)))) {
-    others.push({ id: 'konto', label: 'Innstillinger', ico: 'innstillinger', url: kontoUrl });
-    if (me.admin) others.push({ id: 'admin', label: 'Admin', ico: 'skjold', url: new URL('konto/admin', root).href });
-  }
+  // Innstillinger og Admin ligger i knappen med navnet og nivået nederst (meCard), ikke som egne punkter her
   others.push({ id: 'blogg', label: 'hofstad.net', ico: 'hjem', url: 'https://hofstad.net/', ext: true });
   sections.push({ head: { text: 'Hofstad.NET' }, groups: [{ name: null, items: others }] });
   return sections;
@@ -229,27 +224,44 @@ function initials(name) {
   return String(name || '').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '·';
 }
 
-/** Kortet nederst i sidemenyen: hvem du er, nivåmerket, tema og Logg ut. Hele navnet går til Konto. */
+/** Nederst i sidemenyen (og i Mer på mobil): temavalget og en knapp med navnet og nivået. Knappen åpner
+ * Innstillinger, Admin (bare for Admin) og Logg ut. Innstillinger og Admin står ikke som egne punkter i menyen. */
+let meSeq = 0;
+let meListening = false;
 function meCard(me, root) {
-  const card = h('div', 'hn-me');
-  if (me) {
-    const who = link(new URL('konto/', root).pathname, 'hn-me-who');
-    who.title = 'Konto';
-    const txt = h('span', 'hn-me-t');
-    txt.append(h('b', null, me.name || 'Konto'));
-    if (me.level) txt.append(levelBadge(me.level.id, me.level.name));
-    who.append(h('span', 'hn-avatar', initials(me.name)), txt);
-    card.append(who);
-  } else card.append(h('span', 'hn-me-t hn-me-anon', 'Ikke innlogget'));
-  const tools = h('div', 'hn-me-tools');
-  if (me) {
-    const out = link('/cdn-cgi/access/logout', 'hn-me-b', icon('loggut'));
-    out.setAttribute('aria-label', 'Logg ut'); out.title = 'Logg ut';
-    tools.append(out);
-  }
-  card.append(tools);
   const wrap = h('div', 'hn-me-wrap');
-  wrap.append(themeChoice(), card);
+  const card = h('div', 'hn-me');
+  if (!me) {
+    card.append(h('span', 'hn-me-t hn-me-anon', 'Ikke innlogget'));
+    wrap.append(themeChoice(), card);
+    return wrap;
+  }
+  const id = `hn-me-menu-${++meSeq}`;
+  const menu = h('div', 'hn-me-menu'); menu.id = id; menu.hidden = true;
+  const item = (href, ico, label) => { const a = link(href, 'hn-me-i', icon(ico), h('span', null, label)); if (isActive(new URL(href, location.href).href)) a.setAttribute('aria-current', 'page'); return a; };
+  menu.append(item(new URL('konto/', root).pathname, 'innstillinger', 'Innstillinger'));
+  if (me.admin) menu.append(item(new URL('konto/admin', root).pathname, 'skjold', 'Admin'));
+  menu.append(item('/cdn-cgi/access/logout', 'loggut', 'Logg ut'));
+  const who = h('button', 'hn-me-who'); who.type = 'button';
+  who.setAttribute('aria-expanded', 'false'); who.setAttribute('aria-controls', id);
+  const txt = h('span', 'hn-me-t');
+  txt.append(h('b', null, me.name || 'Konto'));
+  if (me.level) txt.append(levelBadge(me.level.id, me.level.name));
+  who.append(h('span', 'hn-avatar', initials(me.name)), txt, icon('pil', { cls: 'hn-me-caret' }));
+  who.setAttribute('aria-label', `${me.name || 'Konto'}, ${me.level?.name || ''}: Innstillinger${me.admin ? ', Admin' : ''} og Logg ut`.replace(', :', ':'));
+  who.addEventListener('click', () => { menu.hidden = !menu.hidden; who.setAttribute('aria-expanded', String(!menu.hidden)); });
+  card.append(who);
+  if (!meListening) {
+    // Klikk utenfor og Escape lukker
+    meListening = true;
+    const shut = (e) => document.querySelectorAll('.hn-me-who[aria-expanded="true"]').forEach((b) => {
+      if (e.type === 'click' && b.closest('.hn-me-wrap')?.contains(e.target)) return;
+      b.setAttribute('aria-expanded', 'false'); const m = document.getElementById(b.getAttribute('aria-controls')); if (m) m.hidden = true;
+    });
+    document.addEventListener('click', shut);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') shut(e); });
+  }
+  wrap.append(themeChoice(), menu, card);
   return wrap;
 }
 
@@ -367,6 +379,7 @@ function nav(el, opts) {
     sheet.append(row);
   }
   sheet.append(...renderSections(sections.filter((x) => !x.parts), 'hn-sheet', skip));
+  if (me) sheet.append(meCard(me, root));
   const m = h('button', 'hn-bottom-a'); m.type = 'button'; m.setAttribute('aria-expanded', 'false'); m.setAttribute('aria-controls', 'hn-sheet');
   m.append(icon('mer'), h('span', null, 'Mer'));
   m.addEventListener('click', () => { sheet.hidden = !sheet.hidden; m.setAttribute('aria-expanded', String(!sheet.hidden)); });
@@ -445,6 +458,7 @@ export async function mountShell(opts = {}) {
   }
   const me = await loadMe(root);
   if (top && me) topbar(top, { ...base, me });
-  side(!!me && (app || items.length > 0), me);
+  // side: true gir sidemenyen også uten egne punkter (Konto-siden, der Innstillinger og Admin ligger i knappen nederst)
+  side(!!me && (app || items.length > 0 || opts.side === true), me);
   return { me };
 }

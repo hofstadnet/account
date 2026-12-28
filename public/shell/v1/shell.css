@@ -187,6 +187,17 @@ body.hn-has-side main, body.hn-has-side [data-hn-main], body.hn-has-side > foote
 .hn-card-hi, a.hn-card:hover { box-shadow: var(--shadow-hi); }
 a.hn-card { display: block; color: inherit; text-decoration: none; transition: transform .15s, box-shadow .15s; }
 a.hn-card:hover { transform: translateY(-1px); }
+/* Boksene med tall og korte svar får den blå gløden i både lys og mørk visning (valgt av eieren 28.12.2026). Inni boksen
+   gjelder de mørke fargene, så tekst, lenker og merker kan leses også i lys visning. Ikke for skjemaer, tabeller,
+   varsler, kart og grafer. */
+.hn-glow, .hn-card.hn-glow { background: var(--hn-glow); border-color: transparent; color: #A9BED0; box-shadow: var(--shadow);
+  --ink: #fff; --text: #C9D6E2; --soft: #A9BED0; --rule: rgb(255 255 255 / .12); --line: rgb(255 255 255 / .08);
+  --surface: #12354A; --surface-2: #17405A; --surface-3: #1E4A66; --hover: rgb(255 255 255 / .06);
+  --link: #CFE0EA; --focus: #C8F238; --accent: #C8F238; --primary: #C8F238; --on-primary: #0B2433;
+  --calm: #A9BED0; --calm-bg: rgb(255 255 255 / .1); --logo-bg: #C8F238; --logo-t: #12354A;
+  --ok: #6BDB9A; --ok-bg: rgb(107 219 154 / .16); --warn: #F7C66B; --warn-bg: rgb(247 198 107 / .16); --bad: #FF8F85; --bad-bg: rgb(255 143 133 / .16); }
+.hn-glow :where(h1, h2, h3, strong, b) { color: #fff; }
+.hn-glow .hn-glow-num, .hn-glow-num { color: var(--lime); }
 .hn-feature h2, .hn-card h2 { margin: 0 0 6px; }
 .hn-feature p { margin: 0; }
 .hn-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: var(--r); border: 1px solid var(--rule);

@@ -5,7 +5,7 @@
 // Gjenoppretting: scripts/restore.mjs (README.md). Tabellene har bare hash av adresser og tokener, aldri klartekst.
 import { ensureSchema } from './store.js';
 
-export const BACKUP_TABLES = ['people', 'grants', 'levels', 'tokens', 'log'];
+export const BACKUP_TABLES = ['people', 'grants', 'levels', 'tokens', 'log', 'prefs'];
 export const KEEP_DAYS = 35;
 const DAY = 86400000;
 

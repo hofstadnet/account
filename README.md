@@ -59,6 +59,25 @@ behandle det som ukjent, ikke som nei, og bare slippe inn eieren.
 Rettighetene: `history:all`, `forecast:all`, `thermal`, `api`, `mcp`, `private`, `webcam`, og `station:<nummer>` for
 unntak. `deny` er det admin har tatt bort for personen, for eksempel en stasjon som skal skjules.
 
+## Innstillinger mellom enheter
+
+Små valg som skal følge personen til alle enhetene og adressene (wx.hofstad.net og app.hofstad.net), som
+favorittstasjonene og området i Flyvær i Været ([beslutning 0003](docs/decisions/0003-innstillinger-mellom-enheter.md)).
+
+| Kall | Svar |
+|---|---|
+| `GET /api/konto/prefs` | `{ ok, site, prefs: { <nøkkel>: { v, at } } }` for siden som spør |
+| `PUT /api/konto/prefs/<nøkkel>` med `{ "v": … }` | `{ ok, at }`. `v: null` sletter |
+| `DELETE /api/konto/prefs/<nøkkel>` | `{ ok, at }` |
+
+- Lagres per person (id, ikke adresse) og side, i tabellen `prefs`. Nøkkelen er `[a-z][a-zA-Z0-9]{0,39}`, verdien
+  høyst 4 KB JSON, og høyst 20 nøkler per side. Konto sjekker bare formen. Siden bestemmer hva som lagres, og sender
+  aldri posisjoner eller annet om andre.
+- `at` er klokka hos Konto. Siste skriving gjelder. Siden har en kopi i nettleseren, så den virker uten nett og når
+  Konto er nede. Første gang en enhet logger inn, slår siden sammen lista i nettleseren med den i Konto, så ingenting
+  forsvinner, og sender endringer som ble gjort uten nett når den får kontakt igjen.
+- Slettes når personen fjernes, og er med i sikkerhetskopien.
+
 ## Fellespakken
 
 `public/shell/` er delt med sidene, som laster filene fra seg selv under `konto/shell/` (sendt hit over bindingen), så
@@ -148,7 +167,8 @@ og røyktesten i hofstadnet/operations (`crosscheck.json`) passer på at kopiene
 
   SQL-en tømmer tabellene og legger inn radene fra kopien, unntatt tokenene: et token som ble trukket tilbake etter
   kopien, skal ikke bli gyldig igjen, så alle lager nye i Konto › Innstillinger › Tokener (`--behold-tokener` legger dem inn, bare når
-  ingen er trukket tilbake siden). Skriptet stopper hvis en tabell mangler eller står to ganger i manifestet, og sier
+  ingen er trukket tilbake siden). Innstillingene (`prefs`) kan mangle i kopier fra før 28.12.2026, og står da urørt.
+  Skriptet stopper hvis en annen tabell mangler eller står to ganger i manifestet, og sier
   hvor mange personer og Admin kopien har. Gå gjennom Konto › Admin før sidene tas i bruk igjen.
 
 ## Oppsett i drift

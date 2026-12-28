@@ -4,11 +4,13 @@
 //
 // - /konto/…: skallet (HTML, JS, CSS) fra public/, med egen streng CSP.
 // - /api/konto/me, /tokens: for den innloggede.
+// - /api/konto/prefs: innstillinger som følger den innloggede mellom enheter, per side (src/prefs.js).
 // - /api/konto/admin/…: bare Admin. Personer, nivåer og loggen.
 // Skriving krever JSON og samme opprinnelse. Loggene får aldri adresser, tokener eller innhold fra forespørselen.
 
 import { ensureSchema, audit, LEVEL_IDS } from './store.js';
 import { SITES, RIGHT, isEmail, lower, emailHash, emailHint, cleanSites, parseList, resolve, isOwner } from './access.js';
+import { getPrefs, setPref } from './prefs.js';
 import { listTokens, createToken, deleteToken, DAYS, MULTI_MAX_DAYS } from './tokens.js';
 
 const SEC = {
@@ -118,6 +120,13 @@ export async function handle(req, env, who, now = Date.now()) {
       const r = await createToken(db, me, await body(req), now);
       return r.error ? err(400, r.error) : json({ ok: true, ...r });
     }
+    if (sub === '/prefs' && req.method === 'GET') return json({ ok: true, site: who.site, prefs: await getPrefs(db, me.person.id, who.site) });
+    const pk = sub.match(/^\/prefs\/([A-Za-z0-9]{1,40})$/);
+    if (pk && (req.method === 'PUT' || req.method === 'DELETE')) {
+      const v = req.method === 'DELETE' ? null : (await body(req)).v;
+      const r = await setPref(db, me.person.id, who.site, pk[1], v, now);
+      return r.error ? err(r.status, r.error) : json({ ok: true, at: r.at });
+    }
     const td = sub.match(/^\/tokens\/(t[A-Za-z0-9_-]{8,20})$/);
     if (td && req.method === 'DELETE') return (await deleteToken(db, me, td[1], now)) ? json({ ok: true }) : err(404, 'Fant ikke tokenet');
 
@@ -161,6 +170,7 @@ export async function handle(req, env, who, now = Date.now()) {
       await db.batch([
         db.prepare('DELETE FROM tokens WHERE person_id = ?1').bind(pm[1]),
         db.prepare('DELETE FROM grants WHERE person_id = ?1').bind(pm[1]),
+        db.prepare('DELETE FROM prefs WHERE person_id = ?1').bind(pm[1]),
         db.prepare('DELETE FROM people WHERE id = ?1').bind(pm[1]),
       ]);
       await audit(db, me.person.id, 'person.fjernet', pm[1], null, now);

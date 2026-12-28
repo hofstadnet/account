@@ -136,3 +136,37 @@ test('en Admin som ikke er eieren, kan ikke endre andre Admin eller nivåene', a
   assert.equal((await call(e, OWNER, `/api/konto/admin/people/${ids[a2]}`, { method: 'PATCH', body: { level: 'vip' } })).status, 200);
   assert.equal((await call(e, OWNER, '/api/konto/admin/levels/basic', { method: 'PATCH', body: { name: 'Basic', rights: [] } })).status, 200);
 });
+
+test('innstillinger følger personen mellom enheter, per side, og slettes med personen', async () => {
+  const e = env(), ola = 'ola@example.invalid';
+  const add = await call(e, OWNER, '/api/konto/admin/people', { method: 'POST', body: { email: ola, name: 'Ola', sites: ['vaeret', 'flylogg'] } });
+  const put = (who, key, v, site = 'vaeret') => call(e, who, `/api/konto/prefs/${key}`, { method: 'PUT', body: { v }, site });
+  let r = await put(ola, 'favorites', ['s1', 's2']);
+  assert.equal(r.status, 200); assert.equal(typeof r.body.at, 'number');
+  await put(ola, 'flyvaerArea', { kind: 'near' });
+  r = await call(e, ola, '/api/konto/prefs', { site: 'vaeret' });
+  assert.deepEqual(r.body.prefs.favorites.v, ['s1', 's2']);
+  assert.deepEqual(r.body.prefs.flyvaerArea.v, { kind: 'near' });
+  // Hver side har sine, og andre personer ser ikke dem
+  assert.deepEqual((await call(e, ola, '/api/konto/prefs', { site: 'flylogg' })).body.prefs, {});
+  assert.deepEqual((await call(e, OWNER, '/api/konto/prefs', { site: 'vaeret' })).body.prefs, {});
+  // Siste skriving gjelder, null og DELETE fjerner
+  await put(ola, 'favorites', ['s2']);
+  assert.deepEqual((await call(e, ola, '/api/konto/prefs', { site: 'vaeret' })).body.prefs.favorites.v, ['s2']);
+  assert.equal((await call(e, ola, '/api/konto/prefs/flyvaerArea', { method: 'DELETE', site: 'vaeret' })).status, 200);
+  assert.equal((await call(e, ola, '/api/konto/prefs', { site: 'vaeret' })).body.prefs.flyvaerArea, undefined);
+  // Ingen tilgang til siden, ugyldig navn, for stor verdi og for mange nøkler avvises
+  assert.equal((await put(ola, 'favorites', ['x'], 'status')).status, 403);
+  assert.equal((await put(ola, 'Bad-key', 1)).status, 404);
+  assert.equal((await put(ola, 'big', 'x'.repeat(5000))).status, 413);
+  for (let i = 0; i < 19; i++) assert.equal((await put(ola, `k${i}`, i)).status, 200);
+  assert.equal((await put(ola, 'k99', 1)).status, 400);
+  assert.equal((await put(ola, 'k3', 3)).status, 200);
+  // Skriving må komme fra samme side
+  const cross = await handle(new Request('https://flights.example.invalid/api/konto/prefs/favorites', { method: 'PUT', body: '{"v":[]}',
+    headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'cross-site' } }), e, { email: ola, site: 'vaeret' });
+  assert.equal(cross.status, 403);
+  // Når personen fjernes, forsvinner innstillingene
+  assert.equal((await call(e, OWNER, `/api/konto/admin/people/${add.body.id}`, { method: 'DELETE' })).status, 200);
+  assert.equal(e.ACCOUNT_DB.raw.prepare('SELECT COUNT(*) AS n FROM prefs').get().n, 0);
+});

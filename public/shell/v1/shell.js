@@ -16,6 +16,7 @@
 // delen man står i, og ingen nivåmerke. Temaknappen har data-theme-toggle, så theme.js på siden gjør selve byttet.
 import { icon, logo, ICONS } from './icons.js';
 import { levelBadge } from '../badges.js';
+import { guardLogout } from './local.js';
 
 export const PARTS = [
   { id: 'vaeret', name: 'Været', host: 'wx.hofstad.net' },
@@ -406,6 +407,8 @@ export function onAppHost(loc) { return /^app\./.test(loc?.hostname || ''); }
 
 /** Bygger toppfeltet og menyen. Gir { me } når Konto har svart. */
 export async function mountShell(opts = {}) {
+  // «Logg ut» rydder lokale data om brukeren fra alle delene først (local.js)
+  guardLogout(document);
   const root = opts.root ? new URL(opts.root, location.href) : rootOf(import.meta.url);
   const app = opts.app === true;
   const part = app ? null : opts.part;

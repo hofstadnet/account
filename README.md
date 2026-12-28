@@ -8,6 +8,8 @@ Konto-siden bruker den felles menyen: Kontoen min, Tokener og Admin står i grup
 punkter når delen gir dem (`api/produkt/v1/meny`). Siden har ingen egen fanerad.
 Uten innlogging viser den en knapp for å logge inn, og uten tilgang en vei til å bytte konto. Admin har unntak per
 person (en rettighet gitt eller tatt bort, f.eks. `station:10042`), og å fjerne en person krever to trykk.
+Under app.hofstad.net slipper ikke den samlede siden gjennom `/api/konto/admin` og `/api/konto/tokens`, så Admin og
+Tokener sender videre til delens egen adresse (den man står i hvis man har den, ellers Status, Flylogg eller Været).
 
 ## Slik henger det sammen
 

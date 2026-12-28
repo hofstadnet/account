@@ -111,6 +111,24 @@ function rememberMe(me) {
   try { if (me) sessionStorage.setItem(ME_KEY, JSON.stringify(slimMe(me))); else sessionStorage.removeItem(ME_KEY); } catch { /* lagring av */ }
 }
 
+// Delen man sist var i under app huskes i fanen (sessionStorage hn.del: delens id, rot og menypunktene, ingenting om
+// personen), så «I dag» og Søk viser menyen til den delen, og man kommer rett tilbake. En ny fane starter uten.
+const PART_KEY = 'hn.del';
+export function rememberPart(part, root, items, store = globalThis.sessionStorage) {
+  try { store?.setItem(PART_KEY, JSON.stringify({ id: part, root: root.href, items })); } catch { /* lagring av */ }
+}
+export function lastPart(appRoot, store = globalThis.sessionStorage) {
+  try {
+    const v = JSON.parse(store?.getItem(PART_KEY));
+    if (!PARTS.some((p) => p.id === v?.id)) return null;
+    const root = new URL(v.root);
+    // Bare en del under samme app-rot, og bare punkter som ser ut som menyen (cleanItems)
+    if (root.origin !== appRoot.origin || !root.pathname.startsWith(appRoot.pathname)) return null;
+    const items = cleanItems(v.items);
+    return items.length ? { id: v.id, root, items } : null;
+  } catch { return null; }
+}
+
 async function loadMe(root) {
   try {
     const r = await fetch(new URL('api/konto/me', root), { credentials: 'same-origin', redirect: 'manual', headers: { Accept: 'application/json' } });
@@ -120,7 +138,7 @@ async function loadMe(root) {
   } catch { return null; }
 }
 
-function topbar(el, { part, app, root, appRoot, me, health, pending }) {
+function topbar(el, { part, app, root, appRoot, me, health, pending, last }) {
   const cur = PARTS.find((p) => p.id === part);
   const bar = h('div', 'hn-top-in');
   // Merket: på app.hofstad.net (skallet eller en del under det) Hofstad.NET-merket til forsiden på app, ellers delens
@@ -139,6 +157,7 @@ function topbar(el, { part, app, root, appRoot, me, health, pending }) {
     for (const p of parts) {
       const a = link(onApp ? partHref(p.id, { app: true, root: appRoot }) : partHref(p.id, { app: false, root }), 'hn-switch-a', logo(p.id), h('span', null, p.name));
       if (p.id === part) a.setAttribute('aria-current', 'page');
+      else if (app && p.id === last?.id) a.setAttribute('aria-current', 'true');
       sw.append(a);
     }
     bar.append(sw);
@@ -167,8 +186,10 @@ function topbar(el, { part, app, root, appRoot, me, health, pending }) {
 }
 
 /** Menyen som data: seksjoner med valgfri overskrift (delens logo og navn på app), og grupper inni dem. */
-export function buildMenu({ part, app, root, appRoot, items, me }) {
+export function buildMenu({ part, app, root, appRoot, items, me, last }) {
   const onApp = app || !!appRoot;
+  // På «I dag» og Søk (app) står delen man kom fra, med menyen sin, så man ikke mister plassen
+  const cur = part || (app && last ? last.id : null);
   const sections = [];
   if (onApp) {
     // Søk åpner søket over siden man står på (search.js). Adressen sok er reserven når det ikke går.
@@ -178,7 +199,7 @@ export function buildMenu({ part, app, root, appRoot, items, me }) {
   }
   if (onApp) {
     // Under app: én linje per del (bytteren på PC), og bare menyen til delen man står i
-    sections.push({ head: { text: 'Deler' }, parts: true, groups: [{ name: null, items: PARTS.map((p) => ({ id: p.id, label: p.name, logo: p.id, url: partHref(p.id, { app: true, root: appRoot }), part: p.id === part })) }] });
+    sections.push({ head: { text: 'Deler' }, parts: true, groups: [{ name: null, items: PARTS.map((p) => ({ id: p.id, label: p.name, logo: p.id, url: partHref(p.id, { app: true, root: appRoot }), part: p.id === cur })) }] });
   }
   if (!app) {
     // Under app står delen som en seksjon med logo og navn
@@ -186,6 +207,9 @@ export function buildMenu({ part, app, root, appRoot, items, me }) {
     // Delens eget søk skjules der, for Felles har søk.
     const its = (onApp ? items.filter((i) => i.id !== 'sok') : items).map((i) => ({ ...i, url: new URL(i.href, root).href }));
     sections.push({ head: null, under: onApp ? part : null, groups: groupItems(its) });
+  } else if (last) {
+    const its = last.items.filter((i) => i.id !== 'sok').map((i) => ({ ...i, url: new URL(i.href, last.root).href }));
+    sections.push({ head: null, under: last.id, groups: groupItems(its) });
   }
   // Hofstad.NET nederst: de andre delene (på egen adresse bare dem personen har) og appen. Ingen lenke til bloggen:
   // merket øverst og bunnteksten på hver del holder. Gruppen vises ikke når den blir tom (under app).
@@ -502,7 +526,10 @@ export async function mountShell(opts = {}) {
   const appRoot = app ? root : onAppHost(location) || opts.underApp === true ? new URL('/', location.origin) : null;
   // Helsesjekken kjøres én gang per side, selv om toppfeltet og menyen tegnes på nytt
   const health = typeof opts.health === 'function' ? Promise.resolve().then(opts.health).catch(() => null) : null;
-  const base = { part, app, root, appRoot, items, health };
+  // Under app: delen huskes når man står i den, og vises på «I dag» og Søk
+  if (appRoot && part && items.length) rememberPart(part, root, items);
+  const last = app ? lastPart(appRoot) : null;
+  const base = { part, app, root, appRoot, items, health, last };
   // Først uten Konto, så siden har toppfelt med en gang. Så på nytt når svaret kommer.
   // Uten innlogging bare toppfeltet (merket, delene, tema og Logg inn). Sidemenyen og bunnmenyen kommer når
   // delen gir menypunkter og Konto kjenner personen. Har delen punkter, tegnes menyen med en gang, så innloggede

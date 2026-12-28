@@ -131,6 +131,12 @@ Slik tar en del pakken i bruk (Status gjorde det først):
   «Logg inn» eller «Ikke innlogget». Siste svar (navn, nivå, admin og deler) huskes i fanen (`sessionStorage` `hn.me`)
   og brukes bare så lenge hintet står, så menyen er ferdig med en gang ved neste sidebytte. Svarer Konto noe annet,
   tegnes det på nytt. «Logg ut» glemmer det (`local.js`). Hintet gir aldri tilgang.
+- Under app husker fanen delen man sist var i (`sessionStorage` `hn.del`: delens id, rot og menypunktene, ingenting om
+  personen). «I dag» og Søk viser da menyen til den delen, med delen markert i bryteren, så man kommer rett tilbake.
+  En ny fane, eller app.hofstad.net åpnet direkte, viser bare Felles og delene til man har vært i en del. «Logg ut»
+  glemmer det.
+- Sidebytte under app (samme opphav) bruker view transitions i nettleseren: menyen står stille, og bare innholdet tones.
+  Uten støtte, eller med redusert bevegelse, byttes siden som før.
 
 `v1` i stien er versjonen. Endres noe så sider som bruker v1 brekker, kommer det i `v2/`, og v1 blir stående til alle
 har byttet.

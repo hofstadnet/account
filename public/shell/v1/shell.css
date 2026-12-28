@@ -7,7 +7,7 @@
 .hn-switch-a .hn-logo { width: 26px; height: 26px; border-radius: 999px; }
 .hn-switch-a .hn-logo .hn-ico { width: 16px; height: 16px; }
 .hn-switch-a:hover { background: var(--hover); }
-.hn-switch-a[aria-current="page"] { background: var(--surface); box-shadow: var(--shadow); }
+.hn-switch-a[aria-current] { background: var(--surface); box-shadow: var(--shadow); }
 .hn-grow { flex: 1; }
 .hn-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--calm); flex: none; }
 .hn-dot-ok { background: var(--ok); } .hn-dot-degraded { background: var(--warn); } .hn-dot-down { background: var(--bad); }
@@ -223,4 +223,14 @@ a.hn-card:hover { transform: translateY(-1px); }
 @media (pointer: coarse) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="color"]),
   select, textarea { font-size: max(16px, 1em) !important; }
+}
+
+/* Sidebytte under app uten blink: nettleseren lar menyen stå mens siden byttes (samme opphav), og tona bare
+   innholdet. Uten støtte, eller med redusert bevegelse, byttes siden som før. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .hn-side { view-transition-name: hn-side; }
+  .hn-bottom { view-transition-name: hn-bottom; }
+  .hn-top { view-transition-name: hn-top; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 120ms; }
 }

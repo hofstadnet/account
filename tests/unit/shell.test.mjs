@@ -109,6 +109,28 @@ test('under app: søk ett sted, delene som egne linjer og delens meny uten søk'
   assert.match(src, /if \(me\.admin\) menu\.append\(item\(new URL\('konto\/admin', root\)/, 'Admin bare for Admin');
 });
 
+test('under app: «I dag» viser menyen til delen man kom fra', async () => {
+  const { buildMenu, cleanItems, rememberPart, lastPart } = await import('../../public/shell/v1/shell.js');
+  const appRoot = new URL('https://app.example.invalid/');
+  const store = new Map(); const ss = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
+  assert.equal(lastPart(appRoot, ss), null, 'ny fane: ingen del');
+  const items = cleanItems([{ id: 'sok', label: 'Søk', href: '#/sok' }, { id: 'turer', label: 'Turer', href: '#/turer' }]);
+  rememberPart('flylogg', new URL('flylogg/', appRoot), items, ss);
+  const last = lastPart(appRoot, ss);
+  assert.equal(last.id, 'flylogg');
+  const home = buildMenu({ app: true, root: appRoot, appRoot, items: [], me: null, last });
+  assert.deepEqual(home.find((x) => x.parts).groups[0].items.filter((i) => i.part).map((i) => i.id), ['flylogg']);
+  const under = home.find((x) => x.under === 'flylogg');
+  assert.deepEqual(under.groups.flatMap((g) => g.items.map((i) => i.url)), ['https://app.example.invalid/flylogg/#/turer']);
+  // Annet opphav eller ukjent del godtas ikke
+  store.set('hn.del', JSON.stringify({ id: 'flylogg', root: 'https://annen.example.invalid/flylogg/', items }));
+  assert.equal(lastPart(appRoot, ss), null);
+  store.set('hn.del', JSON.stringify({ id: 'ukjent', root: 'https://app.example.invalid/x/', items }));
+  assert.equal(lastPart(appRoot, ss), null);
+  store.set('hn.del', '{ikke json');
+  assert.equal(lastPart(appRoot, ss), null);
+});
+
 test('Mer lukkes ved valg og når adressen skifter', () => {
   const src = readFileSync(new URL('../../public/shell/v1/shell.js', import.meta.url), 'utf8');
   assert.match(src, /sheet\.addEventListener\('click', \(e\) => \{ if \(e\.target\.closest\('a\[href\]'\)\) close\(\)/);
@@ -196,8 +218,9 @@ test('med hintet om innlogging tegnes menyen uten «Logg inn» til Konto svarer,
   assert.match(src, /else if \(pending\) \{/);
   assert.match(src, /if \(pending\) \{ card\.classList\.add\('hn-pending'\)/);
   // Utloggingen glemmer det fanen husker
-  const ss = new Map([['hn.me', '{}']]);
+  const ss = new Map([['hn.me', '{}'], ['hn.del', '{}']]);
   const { clearLocalData } = await import('../../public/shell/v1/local.js');
   await clearLocalData({ localStorage: { length: 0, key: () => null }, sessionStorage: { removeItem: (k) => ss.delete(k) } });
   assert.equal(ss.has('hn.me'), false);
+  assert.equal(ss.has('hn.del'), false);
 });

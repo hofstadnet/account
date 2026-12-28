@@ -110,7 +110,7 @@ Slik tar en del pakken i bruk (Status gjorde det først):
 - Last `shell.js` med dynamisk import og sjekk at `mountShell` finnes, for siden gir `export {}` når Konto svikter, og
   da ville en statisk import stoppe hele modulen:
   `import('./konto/shell/v1/shell.js').then((m) => m.mountShell?.({ part, items, health })).catch(() => {})`.
-- Menypunktene er `{ id, label, href, icon, group, primary }` (som `api/produkt/v1/meny`): høyst 12, `icon` er et navn
+- Menypunktene er `{ id, label, href, icon, group, primary }` (som `api/produkt/v1/meny`): høyst 14, `icon` er et navn
   fra `icons.js`, `group` er overskriften (høyst 30 tegn), og punkter uten `group` står øverst uten overskrift. Ett punkt
   kan ha `primary`. Punkter med `tab: true` står i bunnmenyen på mobil (høyst tre, ellers de første). Siden skal ikke i tillegg ha en fanerad med de samme valgene.
 - Aktivt menypunkt følges ved `hashchange` og `popstate`. På delens egen adresse står delens logo øverst til venstre.

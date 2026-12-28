@@ -7,7 +7,7 @@
 //
 // - part: delens id (vaeret, flylogg, status), eller null på app.hofstad.net (app: true).
 // - items: delens egne menypunkter (som svaret på api/produkt/v1/meny): { id, label, href, icon, group, primary }.
-//   href er relativ til delens rot. Høyst 12, høyst ett med primary (egen knapp i menyen, pluss i bunnmenyen).
+//   href er relativ til delens rot. Høyst 14, høyst ett med primary (egen knapp i menyen, pluss i bunnmenyen).
 //   group er overskriften punktet står under; punkter uten group står øverst uten overskrift.
 // - health: valgfri funksjon som gir 'ok', 'degraded' eller 'down' for driftsprikken. Uten den vises ingen prikk.
 // - search: ikke i bruk lenger. Søk står i «Felles» under app og åpner søket over siden man står på (search.js).
@@ -44,9 +44,9 @@ export function visibleParts(me, current) {
   return PARTS.filter((p) => has.has(p.id) || p.id === current);
 }
 
-/** Menypunktene, rensket: kjente felt, relative adresser, høyst 12 og høyst én primary. group er en kort overskrift
+/** Menypunktene, rensket: kjente felt, relative adresser, høyst 14 og høyst én primary. group er en kort overskrift
  *  (tekst, eller { label } som Flylogg sender), høyst 30 tegn. */
-export const MAX_ITEMS = 12;
+export const MAX_ITEMS = 14;
 export function cleanItems(items) {
   const out = [];
   let primary = false;

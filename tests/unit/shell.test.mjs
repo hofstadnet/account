@@ -252,3 +252,9 @@ test('med hintet om innlogging tegnes menyen uten «Logg inn» til Konto svarer,
   assert.equal(ss.has('hn.me'), false);
   assert.equal(ss.has('hn.del'), false);
 });
+
+test('Tokener fra den samlede siden går til /konto/tokener på delens egen adresse, som ikke sendes tilbake', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../../public/konto.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('${own}/konto/tokener'));
+  assert.ok(!src.includes('/konto/#tokener'));
+});

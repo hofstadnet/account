@@ -22,6 +22,12 @@ flowchart LR
 ```
 
 - Innloggingen gjøres av Cloudflare Access med Google, som før. Hver side sjekker JWT-en selv, og spør så Konto.
+- Konto tror ikke på e-postadressen siden sender i `handle()`. Alt under `/api/konto/` bruker bare e-posten i JWT-en fra
+  Access i forespørselen, som Konto sjekker selv mot nøklene til teamet (`ACCESS_TEAM_DOMAIN`, `src/jwt.js`). Alle
+  Workers i kontoen kan binde seg hit, så det er dette som hindrer at en annen Worker later som den er eieren
+  ([beslutning 0002](docs/decisions/0002-konto-sjekker-jwt.md)). `access()` og `checkToken()` gir bare svar.
+- Konto er eneste kilde til tilgang for Flylogg, Været og Status. Ingen av dem har egne lister eller lager egne tokener
+  lenger. Unntaket er eieren, som alltid slipper inn, og Avansert på Status, som bare er for eieren.
 - Konto avgjør tilgangen: nivå (Basic, Premium, VIP, Admin), kryss per side, og unntak per person. Eieren
   (`OWNER_EMAIL`) er alltid Admin. Bare eieren gir Admin, endrer eller fjerner en annen Admin, og endrer innholdet i
   nivåene. De andre Admin kan administrere Basic, Premium og VIP.
@@ -35,7 +41,7 @@ flowchart LR
 |---|---|
 | `access(email, site)` | `{ ok, allowed, id, name, owner, level: { id, name }, admin, sites, rights, deny }` |
 | `checkToken(token, site, kind)` | `{ ok, allowed, id, email_hash, token, level, rights, deny, write }` (`email_hash`: SHA-256 av adressen, så siden finner sin egen bruker). `kind` er `api` eller `mcp` |
-| `handle(request, { email, site })` | Svaret på `/konto/…` og `/api/konto/…` |
+| `handle(request, { email, site })` | Svaret på `/konto/…` og `/api/konto/…`. For `/api/konto/` må `request` ha JWT-en fra Access (`Cf-Access-Jwt-Assertion`), og e-posten der gjelder |
 
 `site` er `flylogg`, `vaeret` eller `status` (Avansert). `ok: false` betyr at Konto ikke kunne svare: siden skal da
 behandle det som ukjent, ikke som nei, og bare slippe inn eieren.
@@ -122,11 +128,14 @@ og røyktesten i hofstadnet/operations (`crosscheck.json`) passer på at kopiene
 - Gjenoppretting: hent en hel kopi (mappe med `manifest.json`), og kjør
 
   ```bash
-  node scripts/restore.mjs <mappe> restore.sql   # kontrollerer hver del mot manifestet
+  node scripts/restore.mjs <mappe> restore.sql   # kontrollerer hver del mot manifestet, uten tokenene
   npx wrangler d1 execute hofstadnet-account --remote --file restore.sql
   ```
 
-  SQL-en tømmer tabellene og legger inn radene fra kopien.
+  SQL-en tømmer tabellene og legger inn radene fra kopien, unntatt tokenene: et token som ble trukket tilbake etter
+  kopien, skal ikke bli gyldig igjen, så alle lager nye i Konto › Tokener (`--behold-tokener` legger dem inn, bare når
+  ingen er trukket tilbake siden). Skriptet stopper hvis en tabell mangler eller står to ganger i manifestet, og sier
+  hvor mange personer og Admin kopien har. Gå gjennom Konto › Admin før sidene tas i bruk igjen.
 
 ## Oppsett i drift
 

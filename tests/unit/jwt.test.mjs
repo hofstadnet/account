@@ -1,0 +1,61 @@
+// Konto sjekker JWT-en fra Access selv i /api/konto/ (src/jwt.js). Nøklene og JWT-ene lages her; adresser på example.invalid.
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { jwtEmail, verifiedWho, clearCerts } from '../../src/jwt.js';
+
+const TEAM = 'team.example.invalid';
+const NOW = Date.parse('2027-01-10T12:00:00Z');
+const enc = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+
+const pair = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+const other = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+const jwk = { ...(await crypto.subtle.exportKey('jwk', pair.publicKey)), kid: 'k1' };
+
+async function sign(payload, { kid = 'k1', key = pair.privateKey } = {}) {
+  const head = enc({ alg: 'RS256', kid }), body = enc(payload);
+  const sig = Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(`${head}.${body}`))).toString('base64url');
+  return `${head}.${body}.${sig}`;
+}
+const good = (over = {}) => ({ iss: `https://${TEAM}`, aud: ['aud1'], email: 'Ola@Example.invalid', exp: NOW / 1000 + 600, ...over });
+const req = (jwt, path = '/api/konto/me') => new Request(`https://flights.example.invalid${path}`, { headers: jwt ? { 'Cf-Access-Jwt-Assertion': jwt } : {} });
+let calls = 0;
+const fetcher = async () => { calls++; return new Response(JSON.stringify({ keys: [jwk] })); };
+const env = { ACCESS_TEAM_DOMAIN: TEAM };
+
+beforeEach(() => { clearCerts(); calls = 0; });
+
+test('gyldig JWT gir adressen, alt annet gir null', async () => {
+  assert.equal(await jwtEmail(req(await sign(good())), env, { fetcher, now: NOW }), 'ola@example.invalid');
+  assert.equal(await jwtEmail(req(await sign(good({ exp: NOW / 1000 - 1 }))), env, { fetcher, now: NOW }), null, 'utløpt');
+  assert.equal(await jwtEmail(req(await sign(good({ iss: 'https://annet.example.invalid' }))), env, { fetcher, now: NOW }), null, 'annen utsteder');
+  assert.equal(await jwtEmail(req(await sign(good(), { key: other.privateKey })), env, { fetcher, now: NOW }), null, 'feil nøkkel');
+  assert.equal(await jwtEmail(req(await sign(good({ email: undefined }))), env, { fetcher, now: NOW }), null, 'uten e-post');
+  assert.equal(await jwtEmail(req(null), env, { fetcher, now: NOW }), null, 'uten JWT');
+  assert.equal(await jwtEmail(req(await sign(good())), {}, { fetcher, now: NOW }), null, 'uten team');
+  // ACCESS_AUD snevrer inn
+  assert.equal(await jwtEmail(req(await sign(good())), { ...env, ACCESS_AUD: 'aud2' }, { fetcher, now: NOW }), null);
+  assert.equal(await jwtEmail(req(await sign(good())), { ...env, ACCESS_AUD: 'aud2,aud1' }, { fetcher, now: NOW }), 'ola@example.invalid');
+});
+
+test('ukjent nøkkel-id henter nøklene høyst én gang i minuttet', async () => {
+  await jwtEmail(req(await sign(good())), env, { fetcher, now: NOW });
+  assert.equal(calls, 1);
+  const bad = await sign(good(), { kid: 'ukjent' });
+  for (let i = 0; i < 5; i++) assert.equal(await jwtEmail(req(bad), env, { fetcher, now: NOW + 30e3 + i }), null);
+  assert.equal(calls, 1, 'innenfor minuttet etter siste henting');
+  await jwtEmail(req(bad), env, { fetcher, now: NOW + 61e3 });
+  assert.equal(calls, 2);
+});
+
+test('Konto bruker adressen i JWT-en, ikke den siden sier', async () => {
+  const jwt = await sign(good());
+  assert.deepEqual(await verifiedWho(req(jwt), env, { email: 'ola@example.invalid', site: 'flylogg' }, { fetcher, now: NOW }), { email: 'ola@example.invalid', site: 'flylogg' });
+  // En annen adresse enn JWT-en: ingen
+  assert.deepEqual(await verifiedWho(req(jwt), env, { email: 'eier@example.invalid', site: 'flylogg' }, { fetcher, now: NOW }), { site: 'flylogg' });
+  // Uten JWT: ingen, selv om siden sier eierens adresse
+  assert.deepEqual(await verifiedWho(req(null), env, { email: 'eier@example.invalid', site: 'flylogg' }, { fetcher, now: NOW }), { site: 'flylogg' });
+  // Filene under /konto/ trenger ingen
+  assert.deepEqual(await verifiedWho(req(null, '/konto/'), env, { site: 'vaeret' }, { fetcher, now: NOW }), { site: 'vaeret' });
+  // Bare lokalt med DEV_USER kan siden sende adressen uten JWT
+  assert.deepEqual(await verifiedWho(req(null), { ...env, DEV_USER: 'eier@example.invalid' }, { email: 'eier@example.invalid', site: 'flylogg' }, { fetcher, now: NOW }), { email: 'eier@example.invalid', site: 'flylogg' });
+});

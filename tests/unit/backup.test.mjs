@@ -87,6 +87,9 @@ test('sammendraget til Status: venter, ok og gammel kopi', async () => {
   const r = await report({ ...e, STATUS: { report: async () => { throw new Error('nede'); } } }, NOW);
   assert.equal(r.ok, false);
   const got = [];
-  assert.equal((await report({ ...e, STATUS: { report: async (x) => { got.push(x); } } }, NOW + 3600000)).ok, true);
+  assert.equal((await report({ ...e, STATUS: { report: async (x) => { got.push(x); return { ok: true }; } } }, NOW + 3600000)).ok, true);
+  // Bare en positiv kvittering er levert
+  assert.deepEqual(await report({ ...e, STATUS: { report: async () => ({ ok: false, error: 'kontrakt' }) } }, NOW), { ok: false, error: 'avvist: kontrakt' });
+  assert.deepEqual(await report({ ...e, STATUS: { report: async () => undefined } }, NOW), { ok: false, error: 'ingen kvittering' });
   assert.equal(got[0].schema, 'hofstadnet-status/1');
 });

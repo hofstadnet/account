@@ -27,6 +27,8 @@
   --hn-top-h: 56px; --hn-side-w: 248px; --hn-bottom-h: 64px;
   /* Bakgrunnen fra forsiden til Flylogg: svak glød øverst i mørk, flat i lys */
   --hn-backdrop: radial-gradient(120% 60% at 50% -10%, #14303F, transparent 60%), linear-gradient(180deg, var(--bg-2), var(--bg) 420px);
+  /* Gløden på boksene med tall (.hn-glow), samme som rekordene i Flylogg */
+  --hn-glow: radial-gradient(120% 140% at 100% 0%, #1C3B4F 0%, #142A38 55%, #0E1D27 100%);
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -43,6 +45,7 @@
   --warn: #8F5200; --warn-bg: #FCEBCB;
   --bad: #B42318; --bad-bg: #FDE2DF;
   --hn-backdrop: var(--bg);
+  --hn-glow: radial-gradient(120% 140% at 100% 0%, #24597A 0%, #12354A 55%, #0B2433 100%);
 }
 body.hn { margin: 0; background: var(--hn-backdrop); background-attachment: fixed; color: var(--text); font: 400 var(--fs-base)/1.5 var(--body);
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font-feature-settings: "cv11", "ss01"; }

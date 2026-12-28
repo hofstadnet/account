@@ -153,7 +153,8 @@ export function buildMenu({ part, app, root, appRoot, items, me }) {
     const its = (onApp ? items.filter((i) => i.id !== 'sok') : items).map((i) => ({ ...i, url: new URL(i.href, root).href }));
     sections.push({ head: null, under: onApp ? part : null, groups: groupItems(its) });
   }
-  // Hofstad.NET nederst: de andre delene (på egen adresse bare dem personen har), appen og hofstad.net
+  // Hofstad.NET nederst: de andre delene (på egen adresse bare dem personen har) og appen. Ingen lenke til bloggen:
+  // merket øverst og bunnteksten på hver del holder. Gruppen vises ikke når den blir tom (under app).
   const others = [];
   if (!onApp) {
     for (const p of visibleParts(me, part)) {
@@ -163,8 +164,7 @@ export function buildMenu({ part, app, root, appRoot, items, me }) {
     if (part) others.push({ id: 'app', label: 'Alt samlet', mark: true, url: `${APP}${part}/`, ext: true });
   }
   // Innstillinger og Admin ligger i knappen med navnet og nivået nederst (meCard), ikke som egne punkter her
-  others.push({ id: 'blogg', label: 'hofstad.net', ico: 'hjem', url: 'https://hofstad.net/', ext: true });
-  sections.push({ head: { text: 'Hofstad.NET' }, groups: [{ name: null, items: others }] });
+  if (others.length) sections.push({ head: { text: 'Hofstad.NET' }, groups: [{ name: null, items: others }] });
   return sections;
 }
 

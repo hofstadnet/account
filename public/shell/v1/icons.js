@@ -6,7 +6,9 @@ const NS = 'http://www.w3.org/2000/svg';
 const LINE = {
   vaeret: ['0 0 32 32', 'M6 12h13a4 4 0 1 0-4-4M6 17h18a4 4 0 1 1-4 4M6 22h9'],
   status: ['0 0 32 32', 'M4 17h6l3-8 6 15 3-7h6'],
-  flylogg: ['0 0 24 24', 'M2 10C6 4 18 4 22 10l-10 10z'],
+  // Menyikonet for Flylogg: vinge, liner og pilot (valgt av eieren 28.12.2026). Bare i menyene: merket på forsiden,
+  // faneikonet og app-ikonet i Flylogg er fortsatt kilen.
+  flylogg: ['0 0 32 32', 'M3 11C8 4.5 24 4.5 29 11C24 8.5 8 8.5 3 11z', 'M5.5 11.5 14.9 21.6M26.5 11.5 17.1 21.6', 'M16 23a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zM16 24.3h.01'],
   konto: ['0 0 24 24', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21a8 8 0 0 1 16 0'],
   sok: ['0 0 24 24', 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z', 'M20 20l-4-4'],
   idag: ['0 0 24 24', 'M4 11l8-7 8 7', 'M6 10v10h12V10'],

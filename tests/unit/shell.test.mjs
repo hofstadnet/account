@@ -97,14 +97,12 @@ test('under app: søk ett sted, delene som egne linjer og delens meny uten søk'
   assert.deepEqual(deler.filter((i) => i.part).map((i) => i.id), ['flylogg']);
   assert.ok(deler.every((i) => typeof i.part === 'boolean'), 'delene har part, så aktiv-markeringen ikke byttes ut');
   assert.deepEqual(part.find((x) => x.under).groups.flatMap((g) => g.items.map((i) => i.id)), ['turer']);
-  assert.deepEqual(part.at(-1).groups[0].items.map((i) => i.id), ['konto', 'blogg']);
-  // Innstillinger og Admin står samlet i Konto, Admin bare for Admin
+  assert.deepEqual(part.at(-1).groups[0].items.map((i) => i.id), ['blogg']);
+  // Innstillinger og Admin ligger i knappen med navnet nederst, ikke som punkter i Hofstad.NET
   const own = buildMenu({ part: 'vaeret', root: new URL('https://wx.example.invalid/'), items, me: { sites: ['vaeret'], admin: true } });
-  const hn = own.at(-1).groups[0].items;
-  assert.deepEqual(hn.filter((i) => ['konto', 'admin'].includes(i.id)).map((i) => [i.label, i.url]),
-    [['Innstillinger', 'https://wx.example.invalid/konto/'], ['Admin', 'https://wx.example.invalid/konto/admin']]);
-  const basic = buildMenu({ part: 'vaeret', root: new URL('https://wx.example.invalid/'), items, me: { sites: ['vaeret'] } });
-  assert.ok(!basic.at(-1).groups[0].items.some((i) => i.id === 'admin'), 'Admin vises ikke for andre');
+  assert.ok(!own.at(-1).groups[0].items.some((i) => ['konto', 'admin'].includes(i.id)));
+  const src = readFileSync(new URL('../../public/shell/v1/shell.js', import.meta.url), 'utf8');
+  assert.match(src, /if \(me\.admin\) menu\.append\(item\(new URL\('konto\/admin', root\)/, 'Admin bare for Admin');
 });
 
 test('Mer lukkes ved valg og når adressen skifter', () => {

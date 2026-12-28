@@ -100,7 +100,8 @@ test('under app: søk ett sted, delene som egne linjer og delens meny uten søk'
   assert.deepEqual(deler.filter((i) => i.part).map((i) => i.id), ['flylogg']);
   assert.ok(deler.every((i) => typeof i.part === 'boolean'), 'delene har part, så aktiv-markeringen ikke byttes ut');
   assert.deepEqual(part.find((x) => x.under).groups.flatMap((g) => g.items.map((i) => i.id)), ['turer']);
-  assert.deepEqual(part.at(-1).groups[0].items.map((i) => i.id), ['blogg']);
+  // Ingen lenke til bloggen, og ingen tom Hofstad.NET-gruppe under app
+  assert.ok(!part.some((x) => x.head?.text === 'Hofstad.NET'));
   // Innstillinger og Admin ligger i knappen med navnet nederst, ikke som punkter i Hofstad.NET
   const own = buildMenu({ part: 'vaeret', root: new URL('https://wx.example.invalid/'), items, me: { sites: ['vaeret'], admin: true } });
   assert.ok(!own.at(-1).groups[0].items.some((i) => ['konto', 'admin'].includes(i.id)));

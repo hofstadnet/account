@@ -1,4 +1,6 @@
-// Konto-siden: /konto/ (kontoen min), /konto/tokener og /konto/admin (bare Admin).
+// Konto-siden: /konto/ (Innstillinger: kontoen, visning, tokener og innstillingene i delene) og /konto/admin (Admin:
+// brukere og tilgang, og snarveier til administrasjonen i delene). Alt på én side hver, uten undersider å klikke seg inn på.
+// /konto/tokener er en gammel adresse og viser Innstillinger ved tokenene.
 // Leveres av Konto-tjenesten gjennom siden du står på (Flylogg, Været eller Status), så adressen og innloggingen er
 // sidens egen. Alt bygges med DOM-kall og textContent: CSP-en og Trusted Types stopper HTML fra tekst.
 // Det du ikke har tilgang til, vises ikke. Nivå og sider hentes på nytt når fanen får fokus igjen.
@@ -61,10 +63,10 @@ let me = null;
 
 function view() {
   const p = location.pathname.slice(BASE.length).replace(/\/+$/, '');
-  if (p === '/konto/tokener' && me && (me.rights.includes('api') || me.rights.includes('mcp'))) return 'tokener';
   if (p === '/konto/admin' && me?.admin) return 'admin';
   return 'konto';
 }
+const hasTokens = () => me.rights.includes('api') || me.rights.includes('mcp');
 
 // Menyen fra fellespakken: Konto sine valg øverst, så delens egne punkter når delen gir dem (api/produkt/v1/meny).
 // Siden har ingen egen fanerad. Delen finnes fra verten (eller stien under app.hofstad.net).
@@ -91,8 +93,7 @@ async function partItems() {
   } catch { return []; }
 }
 async function shell() {
-  const items = [{ id: 'konto', label: 'Kontoen min', href: 'konto/', icon: 'konto', group: 'Konto' }];
-  if (me.rights.includes('api') || me.rights.includes('mcp')) items.push({ id: 'tokener', label: 'Tokener', href: 'konto/tokener', icon: 'nokkel', group: 'Konto' });
+  const items = [{ id: 'konto', label: 'Innstillinger', href: 'konto/', icon: 'innstillinger', group: 'Konto' }];
   if (me.admin) items.push({ id: 'admin', label: 'Admin', href: 'konto/admin', icon: 'skjold', group: 'Konto' });
   const own = (await partItems()).filter((i) => !String(i?.href || '').startsWith('konto'));
   try {
@@ -116,17 +117,64 @@ document.addEventListener('click', async (e) => {
   m.setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
 });
 
-function konto() {
-  return [
-    h('h1', {}, 'Kontoen min'),
+// Adressen til en side i en del: under app.hofstad.net stien der, ellers delens egen adresse
+const SEG = { flylogg: 'flylogg', vaeret: 'vaeret', status: 'status' };
+const partUrl = (site, path) => (ON_APP ? `/${SEG[site]}/${path}` : `${OWN[site]}/${path}`);
+// Innstillinger som hører til én del og lagres der (Konto har dem ikke): bare lenker
+const PART_SETTINGS = [
+  { site: 'flylogg', path: '#/innstillinger', label: 'Innstillinger', text: 'Profil, synlighet for nye turer, koblinger og eksport av turene' },
+];
+// Administrasjon i delene. Sidene finnes bare for eieren og bare på delenes egne adresser (beslutning 0002 i app).
+const PART_ADMIN = [
+  { site: 'flylogg', path: '#/brukere', label: 'Brukere og klubber', text: 'Forespørsler om medlemskap, klubben til hver bruker og nye klubber' },
+  { site: 'flylogg', path: '#/status', label: 'Status for Flylogg', text: 'Henting, kø og feil i Flylogg' },
+  { site: 'vaeret', path: 'stasjoner', label: 'Stasjoner og kilder', text: 'Stasjonene, kildene og oppsettet for hentingen' },
+  { site: 'vaeret', path: 'status', label: 'Drift i Været', text: 'Hentingen per kilde og siste feil' },
+  { site: 'status', path: '#/avansert', label: 'Status Avansert', text: 'Jobber, målinger, kostnad, avhengigheter og logg' },
+];
+const THEMES = [['light', 'Lys'], ['auto', 'Som systemet'], ['dark', 'Mørk']];
+
+function linkList(list, url) {
+  return h('ul', { class: 'links' }, ...list.map((x) => h('li', {},
+    h('a', { href: url(x) }, h('span', { class: 'part' }, SITES[x.site].name), ' ', h('strong', {}, x.label)),
+    h('div', { class: 'note' }, x.text))));
+}
+
+function visning() {
+  const cur = () => (document.cookie.match(/(?:^|;\s*)hn_visning=(light|dark|auto)/) || [])[1] || 'dark';
+  const btns = THEMES.map(([id, label]) => h('button', { type: 'button', 'aria-pressed': String(cur() === id), onclick: async () => {
+    const m = await import('./shell/v1/shell.js');
+    m.setTheme(id);
+    for (const b of btns) b.setAttribute('aria-pressed', String(b.dataset.choice === cur()));
+  } }, label));
+  btns.forEach((b, i) => { b.dataset.choice = THEMES[i][0]; });
+  return h('section', { class: 'card' }, h('h2', {}, 'Visning'), h('div', { class: 'seg', role: 'group', 'aria-label': 'Lys eller mørk visning' }, ...btns),
+    h('p', { class: 'note' }, 'Gjelder alle sidene på hofstad.net.'));
+}
+
+async function konto() {
+  const mine = PART_SETTINGS.filter((x) => me.sites.includes(x.site));
+  const out = [
+    h('h1', {}, 'Innstillinger'),
     h('div', { class: 'grid' },
       h('section', { class: 'card' }, h('h2', {}, me.name || 'Uten navn'), h('p', {}, 'Nivå: ', levelBadge(me.level.id, me.level.name, true)),
-        h('p', { class: 'note' }, `${me.hint} · innlogget med Google`)),
+        h('p', { class: 'note' }, `${me.hint} · innlogget med Google`),
+        h('p', {}, h('a', { class: 'hn-btn', href: '/cdn-cgi/access/logout' }, 'Logg ut'))),
       h('section', { class: 'card' }, h('h2', {}, 'Sidene dine'),
         h('ul', {}, ...Object.entries(SITES).filter(([id]) => me.sites.includes(id)).map(([, s]) => h('li', {}, h('a', { href: s.url }, s.name)))),
-        me.rights.length ? h('p', { class: 'note' }, 'Med nivået ditt: ', me.rights.map((r) => RIGHTS[r] || r).join(', ')) : null)),
-    h('p', { class: 'note' }, 'Tilgang og nivå gis av administratoren.'),
+        me.rights.length ? h('p', { class: 'note' }, 'Med nivået ditt: ', me.rights.map((r) => RIGHTS[r] || r).join(', ')) : null,
+        h('p', { class: 'note' }, 'Tilgang og nivå gis av administratoren.')),
+      visning()),
   ];
+  if (mine.length) out.push(h('section', { class: 'card' }, h('h2', {}, 'I delene'), linkList(mine, (x) => partUrl(x.site, x.path))));
+  if (hasTokens()) {
+    const own = ownSite();
+    out.push(h('section', { id: 'tokener', class: 'tok' }, h('h2', {}, 'Tokener til API og MCP'),
+      ...(own ? [h('div', { class: 'card' }, h('p', {}, 'Tokener lages og slettes på delens egen adresse, ikke på den samlede siden.'),
+        h('p', {}, h('a', { class: 'hn-btn primary', href: `${own}/konto/#tokener` }, 'Åpne tokenene')))] : await tokener())));
+  }
+  if (me.admin) out.push(h('section', { class: 'card' }, h('h2', {}, 'Admin'), h('p', {}, h('a', { class: 'hn-btn', href: `${BASE}/konto/admin` }, 'Brukere, tilgang og administrasjon i delene'))));
+  return out;
 }
 
 async function tokener() {
@@ -166,7 +214,7 @@ async function tokener() {
           h('td', {}, h('button', { class: 'del', onclick: async () => { await call(`/tokens/${t.id}`, 'DELETE'); await load(); } }, 'Slett'))))) : h('p', { class: 'note' }, 'Ingen tokener ennå.')));
   };
   await load();
-  return [h('h1', {}, 'Tokener til API og MCP'), shown, box];
+  return [shown, box];
 }
 
 // Unntak for én person: en rettighet gitt eller tatt bort, f.eks. én privat stasjon (station:10042)
@@ -246,7 +294,11 @@ async function admin() {
         h('ul', {}, ...d.levels.filter((l) => l.id !== 'admin').map((l) => h('li', {}, `${l.name}: `, l.rights.length ? l.rights.map((r) => RIGHTS[r] || r).join(', ') : 'det åpne')))));
   };
   await load();
-  return [h('h1', {}, 'Brukere og tilgang'), msg, box];
+  const parts = me.owner ? PART_ADMIN.filter((x) => me.sites.includes(x.site)) : [];
+  return [h('h1', {}, 'Admin'), msg,
+    parts.length ? h('section', { class: 'card' }, h('h2', {}, 'I delene'), linkList(parts, (x) => `${OWN[x.site]}/${x.path}`),
+      h('p', { class: 'note' }, 'Åpnes på delens egen adresse.')) : null,
+    box].filter(Boolean);
 }
 
 async function render() {
@@ -268,12 +320,15 @@ async function render() {
   }
   const v = view();
   // Admin og tokener brukes bare på delenes egne adresser: den samlede siden slipper ikke gjennom
-  // /api/konto/admin og /api/konto/tokens (beslutning 0002 i hofstadnet/app). Send videre dit.
-  const own = v !== 'konto' ? ownSite() : null;
-  if (own) { location.replace(`${own}/konto/${v}`); return; }
+  // /api/konto/admin og /api/konto/tokens (beslutning 0002 i hofstadnet/app). Admin sendes videre dit, og
+  // Innstillinger viser en lenke dit i stedet for tokenene.
+  const own = v === 'admin' ? ownSite() : null;
+  if (own) { location.replace(`${own}/konto/admin`); return; }
+  const oldTokens = /\/konto\/tokener\/?$/.test(location.pathname);
   await shell();
   try {
-    $('main').replaceChildren(...(v === 'tokener' ? await tokener() : v === 'admin' ? await admin() : konto()));
+    $('main').replaceChildren(...(v === 'admin' ? await admin() : await konto()));
+    if (oldTokens || location.hash === '#tokener') $('tokener')?.scrollIntoView();
   } catch (e) {
     $('main').replaceChildren(h('p', { class: 'err' }, e.message));
   }

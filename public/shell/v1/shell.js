@@ -164,7 +164,11 @@ export function buildMenu({ part, app, root, appRoot, items, me, search }) {
     if (part) others.push({ id: 'app', label: 'Alt samlet', mark: true, url: `${APP}${part}/`, ext: true });
   }
   const kontoUrl = new URL('konto/', root).href;
-  if (me && !sections.some((x) => x.groups.some((g) => g.items.some((i) => i.url === kontoUrl)))) others.push({ id: 'konto', label: 'Konto', ico: 'konto', url: kontoUrl });
+  // Innstillinger og Admin samlet i Konto for alle delene (/konto/ og /konto/admin), med mindre siden alt har dem
+  if (me && !sections.some((x) => x.groups.some((g) => g.items.some((i) => i.url === kontoUrl)))) {
+    others.push({ id: 'konto', label: 'Innstillinger', ico: 'innstillinger', url: kontoUrl });
+    if (me.admin) others.push({ id: 'admin', label: 'Admin', ico: 'skjold', url: new URL('konto/admin', root).href });
+  }
   others.push({ id: 'blogg', label: 'hofstad.net', ico: 'hjem', url: 'https://hofstad.net/', ext: true });
   sections.push({ head: { text: 'Hofstad.NET' }, groups: [{ name: null, items: others }] });
   return sections;

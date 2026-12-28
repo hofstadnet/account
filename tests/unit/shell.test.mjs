@@ -53,7 +53,7 @@ test('toppfeltet viser bare delene personen har, og menypunktene renskes', async
     { label: '', href: 'tom' }, { label: 'Ikon', href: 'i', icon: 'status' }, { label: 'Feil ikon', href: 'f', icon: '<svg>' },
     ...Array.from({ length: 10 }, (_, i) => ({ label: `P${i}`, href: `p${i}` })),
   ]);
-  assert.equal(items.length, 12);
+  assert.equal(items.length, 14, 'høyst 14 punkter');
   assert.deepEqual(items.filter((i) => i.primary).map((i) => i.label), ['Logg']);
   assert.ok(!items.some((i) => /^(Ut|Ut2|JS)$/.test(i.label)));
   assert.equal(items.find((i) => i.label === 'Ikon').ico, 'status');

@@ -126,6 +126,11 @@ Slik tar en del pakken i bruk (Status gjorde det først):
 - Utlogget (Konto kjenner ikke personen, eller delen gir ingen menypunkter) vises bare toppfeltet: merket, bytteren med
   alle tre delene, tema og «Logg inn» til høyre. Ingen sidemeny og ingen bunnmeny. Sidemenyen kommer når innloggingen
   er bekreftet (`body.hn-has-side`). På mobil viser bytteren da bare logoene.
+- Mens svaret fra Konto er på vei: står hintet `hn_innlogget=1` (sso.js i delene, og menyen setter det selv når Konto
+  kjenner personen), tegnes menyen som for en innlogget, med tom plass der Konto-knappen og kortet nederst kommer, aldri
+  «Logg inn» eller «Ikke innlogget». Siste svar (navn, nivå, admin og deler) huskes i fanen (`sessionStorage` `hn.me`)
+  og brukes bare så lenge hintet står, så menyen er ferdig med en gang ved neste sidebytte. Svarer Konto noe annet,
+  tegnes det på nytt. «Logg ut» glemmer det (`local.js`). Hintet gir aldri tilgang.
 
 `v1` i stien er versjonen. Endres noe så sider som bruker v1 brekker, kommer det i `v2/`, og v1 blir stående til alle
 har byttet.

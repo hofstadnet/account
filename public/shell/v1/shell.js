@@ -81,6 +81,36 @@ function isActive(href) {
   return u.pathname === location.pathname;
 }
 
+// Hintet hn_innlogget=1 (settes av sidene og her når Konto kjenner personen, sso.js i delene) sier at man trolig er
+// innlogget. Mens svaret fra Konto er på vei, tegnes da menyen som for en innlogget, uten «Logg inn» og «Ikke innlogget»,
+// så et sidebytte ikke ser ut som innloggingssiden. Hintet gir aldri tilgang: serveren sjekker alltid selv.
+// Siste svar huskes i fanen (sessionStorage, bare navn, nivå og deler) og brukes bare så lenge hintet står, så menyen
+// tegnes ferdig med en gang. Svarer Konto noe annet, tegnes det som før.
+const HINT = 'hn_innlogget';
+const ME_KEY = 'hn.me';
+export function hinted(cookie = globalThis.document?.cookie) { return String(cookie || '').split(/;\s*/).includes(`${HINT}=1`); }
+function setHint() {
+  let c = `${HINT}=1; Path=/; Max-Age=86400; SameSite=Lax`;
+  if (location.protocol === 'https:') c += '; Secure';
+  const d = cookieDomain();
+  if (d) c += `; Domain=${d}`;
+  document.cookie = c;
+}
+/** Det som huskes om personen i fanen: bare det menyen trenger. */
+export function slimMe(me) {
+  if (!me?.ok) return null;
+  const level = me.level && typeof me.level.id === 'string' ? { id: me.level.id, name: String(me.level.name || '') } : null;
+  return { ok: true, name: typeof me.name === 'string' ? me.name : '', level, admin: me.admin === true,
+    sites: Array.isArray(me.sites) ? me.sites.filter((s) => typeof s === 'string') : [] };
+}
+function cachedMe() {
+  if (!hinted()) return null;
+  try { return slimMe(JSON.parse(sessionStorage.getItem(ME_KEY))); } catch { return null; }
+}
+function rememberMe(me) {
+  try { if (me) sessionStorage.setItem(ME_KEY, JSON.stringify(slimMe(me))); else sessionStorage.removeItem(ME_KEY); } catch { /* lagring av */ }
+}
+
 async function loadMe(root) {
   try {
     const r = await fetch(new URL('api/konto/me', root), { credentials: 'same-origin', redirect: 'manual', headers: { Accept: 'application/json' } });
@@ -90,7 +120,7 @@ async function loadMe(root) {
   } catch { return null; }
 }
 
-function topbar(el, { part, app, root, appRoot, me, health }) {
+function topbar(el, { part, app, root, appRoot, me, health, pending }) {
   const cur = PARTS.find((p) => p.id === part);
   const bar = h('div', 'hn-top-in');
   // Merket: på app.hofstad.net (skallet eller en del under det) Hofstad.NET-merket til forsiden på app, ellers delens
@@ -125,6 +155,10 @@ function topbar(el, { part, app, root, appRoot, me, health }) {
     const k = link(new URL('konto/', root).pathname, 'hn-round', icon('konto'));
     k.setAttribute('aria-label', 'Konto');
     bar.append(k);
+  } else if (pending) {
+    // Venter på Konto med hintet: en tom plass der Konto-knappen kommer, ikke «Logg inn»
+    const p = h('span', 'hn-round hn-pending'); p.setAttribute('aria-hidden', 'true');
+    bar.append(p);
   } else {
     bar.append(link(new URL('api/login', root).pathname, 'hn-btn primary hn-login-btn', 'Logg inn'));
   }
@@ -228,11 +262,13 @@ function initials(name) {
  * Innstillinger, Admin (bare for Admin) og Logg ut. Innstillinger og Admin står ikke som egne punkter i menyen. */
 let meSeq = 0;
 let meListening = false;
-function meCard(me, root, parts = null) {
+function meCard(me, root, parts = null, pending = false) {
   const wrap = h('div', 'hn-me-wrap');
   const card = h('div', 'hn-me');
   if (!me) {
-    card.append(h('span', 'hn-me-t hn-me-anon', 'Ikke innlogget'));
+    // Venter på Konto med hintet: kortet står tomt i samme høyde
+    if (pending) { card.classList.add('hn-pending'); card.setAttribute('aria-hidden', 'true'); card.append(h('span', 'hn-avatar'), h('span', 'hn-me-t')); }
+    else card.append(h('span', 'hn-me-t hn-me-anon', 'Ikke innlogget'));
     wrap.append(...(parts ? [parts] : []), themeChoice(), card);
     return wrap;
   }
@@ -333,7 +369,7 @@ function partSwitch(items) {
 }
 
 function nav(el, opts) {
-  const { app, root, part, appRoot, me } = opts;
+  const { app, root, part, appRoot, me, pending } = opts;
   const onApp = app || !!appRoot;
   const sections = buildMenu(opts);
   // Sidemenyen på PC: merket øverst, gruppene med ikoner, Hofstad.NET og kortet nederst
@@ -350,7 +386,7 @@ function nav(el, opts) {
   const parts = () => (partSec ? partSwitch(partSec.groups[0].items) : null);
   const list = h('div', 'hn-side-list');
   list.append(...renderSections(sections.filter((x) => !x.parts), 'hn-side'));
-  side.append(list, meCard(me, root, parts()));
+  side.append(list, meCard(me, root, parts(), pending));
   // Bunnmenyen på mobil: tre faste plasser og pluss i midten, resten under Mer i de samme gruppene
   const flat = sections.flatMap((s) => s.groups.flatMap((g) => g.items));
   const own = sections.filter((s) => !s.parts && s.head?.text !== 'Hofstad.NET' && s.head?.text !== 'Felles').flatMap((s) => s.groups.flatMap((g) => g.items));
@@ -377,7 +413,7 @@ function nav(el, opts) {
   const sheet = h('div', 'hn-sheet'); sheet.hidden = true; sheet.id = 'hn-sheet';
   // Mer: punktene, så delene, temavalget og knappen med deg nederst som i sidemenyen
   sheet.append(...renderSections(sections.filter((x) => !x.parts), 'hn-sheet', skip));
-  if (me) sheet.append(meCard(me, root, parts()));
+  if (me || pending) sheet.append(meCard(me, root, parts(), pending));
   else if (partSec) sheet.append(parts());
   const m = h('button', 'hn-bottom-a'); m.type = 'button'; m.setAttribute('aria-expanded', 'false'); m.setAttribute('aria-controls', 'hn-sheet');
   m.append(icon('mer'), h('span', null, 'Mer'));
@@ -471,13 +507,18 @@ export async function mountShell(opts = {}) {
   // Uten innlogging bare toppfeltet (merket, delene, tema og Logg inn). Sidemenyen og bunnmenyen kommer når
   // delen gir menypunkter og Konto kjenner personen. Har delen punkter, tegnes menyen med en gang, så innloggede
   // ikke ser den hoppe inn.
-  const side = (on, me) => {
+  const side = (on, me, pending = false) => {
     if (!navEl) return;
     document.body.classList.toggle('hn-has-side', on);
-    if (on) nav(navEl, { ...base, me }); else { navEl.replaceChildren(); navEl.classList.remove('hn-nav'); }
+    if (on) nav(navEl, { ...base, me, pending }); else { navEl.replaceChildren(); navEl.classList.remove('hn-nav'); }
   };
-  if (top) topbar(top, { ...base, me: null });
-  side(!app && items.length > 0, null);
+  const wantsSide = (me) => !!me && (app || items.length > 0 || opts.side === true);
+  // Med hintet: siste svar fra Konto i fanen, eller en ventende meny uten «Logg inn», til svaret kommer
+  const hint = hinted();
+  const early = cachedMe();
+  const pending = hint && !early;
+  if (top) topbar(top, { ...base, me: early, pending });
+  side(early ? wantsSide(early) : (!app && items.length > 0) || (pending && (app || opts.side === true)), early, pending);
   document.body.classList.add('hn-shell');
   listenEsc();
   if (appRoot) listenSearch();
@@ -488,9 +529,15 @@ export async function mountShell(opts = {}) {
     window.addEventListener('popstate', () => { sync(); sheetClose(); });
   }
   const me = await loadMe(root);
-  if (top && me) topbar(top, { ...base, me });
-  // side: true gir sidemenyen også uten egne punkter (Konto-siden, der Innstillinger og Admin ligger i knappen nederst)
-  side(!!me && (app || items.length > 0 || opts.side === true), me);
+  rememberMe(me);
+  if (me) setHint();
+  // Tegnes på nytt bare når svaret er annerledes enn det som står, så menyen ikke blinker
+  const same = early && me && JSON.stringify(slimMe(me)) === JSON.stringify(early);
+  if (!same) {
+    if (top && (me || hint)) topbar(top, { ...base, me });
+    // side: true gir sidemenyen også uten egne punkter (Konto-siden, der Innstillinger og Admin ligger i knappen nederst)
+    side(me ? wantsSide(me) : !app && items.length > 0, me);
+  }
   // Søket i Felles: bare under app, og bare innlogget. Forsiden på app åpner det med ?q= (reserven sok?q= sender dit).
   searchCtx = appRoot && me ? { appRoot: appRoot.href, parts: searchParts(me) } : null;
   if (app && searchCtx) {

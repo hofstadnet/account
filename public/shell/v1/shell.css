@@ -81,6 +81,8 @@
 .hn-me-t b { font: 600 14px/1.1 var(--body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .hn-me-t .hn-badge { font-size: 11px; gap: 4px; padding: 1px 7px 1px 1px; }
 .hn-me-t .hn-badge svg { width: 15px; height: 15px; }
+/* Venter på Konto med hintet om innlogging (shell.js): plassen står, men er tom */
+.hn-round.hn-pending, .hn-me.hn-pending > * { visibility: hidden; }
 .hn-me-anon { flex: 1; color: var(--soft); font-size: var(--fs-sm); padding-left: 4px; }
 .hn-me-tools { display: flex; gap: 0; }
 .hn-me-b { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; border: 0; background: none; color: var(--text); cursor: pointer; padding: 0; text-decoration: none; }

@@ -180,3 +180,24 @@ test('søket i Felles: vinduet over siden, i alle delene personen har', async ()
   assert.match(src, /closest\('a\[data-hn-search\]'\)/, 'Søk-lenken åpner vinduet i stedet for å gå til forsiden');
   assert.match(src, /if \(!ok\) location\.href = a\.href/, 'reserven er søkesiden');
 });
+
+test('med hintet om innlogging tegnes menyen uten «Logg inn» til Konto svarer, og fanen husker bare det menyen trenger', async () => {
+  const { hinted, slimMe } = await import('../../public/shell/v1/shell.js');
+  assert.equal(hinted('a=1; hn_innlogget=1; hn_visning=dark'), true);
+  assert.equal(hinted('hn_innlogget='), false);
+  assert.equal(hinted('xhn_innlogget=1'), false);
+  assert.equal(hinted(''), false);
+  assert.deepEqual(slimMe({ ok: true, name: 'Test Pilot', email: 'x@example.invalid', level: { id: 'admin', name: 'Admin', extra: 1 }, admin: true, sites: ['flylogg', 3], token: 'hemmelig' }),
+    { ok: true, name: 'Test Pilot', level: { id: 'admin', name: 'Admin' }, admin: true, sites: ['flylogg'] });
+  assert.equal(slimMe(null), null);
+  assert.equal(slimMe({ ok: false }), null);
+  // Mens svaret er på vei: tom plass i stedet for «Logg inn» og «Ikke innlogget»
+  const src = readFileSync(new URL('../../public/shell/v1/shell.js', import.meta.url), 'utf8');
+  assert.match(src, /else if \(pending\) \{/);
+  assert.match(src, /if \(pending\) \{ card\.classList\.add\('hn-pending'\)/);
+  // Utloggingen glemmer det fanen husker
+  const ss = new Map([['hn.me', '{}']]);
+  const { clearLocalData } = await import('../../public/shell/v1/local.js');
+  await clearLocalData({ localStorage: { length: 0, key: () => null }, sessionStorage: { removeItem: (k) => ss.delete(k) } });
+  assert.equal(ss.has('hn.me'), false);
+});

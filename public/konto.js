@@ -16,6 +16,7 @@ const SITES = {
   flylogg: { name: 'Flylogg', url: ON_APP ? '/flylogg/' : 'https://flights.hofstad.net/' },
   vaeret: { name: 'Været', url: ON_APP ? '/vaeret/' : 'https://wx.hofstad.net/' },
   status: { name: 'Status', url: ON_APP ? '/status/' : 'https://status.hofstad.net/' },
+  kunnskap: { name: 'Kunnskap', url: ON_APP ? '/kunnskap/' : 'https://app.hofstad.net/kunnskap/' },
 };
 const RIGHTS = {
   'history:all': 'All historikk', 'forecast:all': 'Varsel alle dager', thermal: 'Termikk', api: 'API-token',
@@ -127,7 +128,7 @@ document.addEventListener('click', async (e) => {
 });
 
 // Adressen til en side i en del: under app.hofstad.net stien der, ellers delens egen adresse
-const SEG = { flylogg: 'flylogg', vaeret: 'vaeret', status: 'status' };
+const SEG = { flylogg: 'flylogg', vaeret: 'vaeret', status: 'status', kunnskap: 'kunnskap' };
 const partUrl = (site, path) => (ON_APP ? `/${SEG[site]}/${path}` : `${OWN[site]}/${path}`);
 // Innstillinger som hører til én del og lagres der (Konto har dem ikke): bare lenker
 const PART_SETTINGS = [

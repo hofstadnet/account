@@ -16,11 +16,13 @@ export const PARTS = {
   flylogg: { name: 'Flylogg', seg: 'flylogg', own: 'https://flights.hofstad.net' },
   vaeret: { name: 'Været', seg: 'vaeret', own: 'https://wx.hofstad.net' },
   status: { name: 'Status', seg: 'status', own: 'https://status.hofstad.net' },
+  kunnskap: { name: 'Kunnskap', seg: 'kunnskap', own: 'https://app.hofstad.net/kunnskap' },
 };
 // Det delene uten egne data om deg sier i LESMEG.txt
 const NOTHING = {
   vaeret: 'Været lagrer ingenting om deg selv. Favorittene og området i Flyvær står i konto/konto.json under prefs.vaeret.',
   status: 'Status lagrer ingenting om deg selv.',
+  kunnskap: 'Kunnskap lagrer ingenting om deg selv.',
 };
 const MAX_FILE = 50 * 1024 * 1024, PARALLEL = 4, TIMEOUT = 60000;
 const PATH = /^(?!\/)(?!.*\.\.)[^<>:*?"|\\\u0000-\u001f]{1,200}$/;

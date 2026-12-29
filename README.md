@@ -16,7 +16,8 @@ Konto samler innstillingene og administrasjonen for alle delene på to sider, s�
 Den felles menyen har ingen egne punkter for Innstillinger og Admin: nederst står Admin som egen knapp (bare for Admin),
 og knappen med navnet og nivået åpner Innstillinger og Logg ut, i sidemenyen på PC og nederst i Mer på mobil. Menyen er
 den samme på app.hofstad.net og på de gamle adressene (status.hofstad.net, flights.hofstad.net, wx.hofstad.net):
-merket og «I dag» går til forsiden på app.hofstad.net, og bryteren med delene går alltid til delene der. Det finnes
+merket og «I dag» går til forsiden på app.hofstad.net. Delene velges i en velger rett under merket (på mobil øverst i Mer),
+som bare viser delene personen har tilgang til, og går alltid til delene der. Det finnes
 ingen egen lenke «Alt samlet». Delens egne punkter kommer når delen gir dem (`api/produkt/v1/meny`), men bare på delens egen adresse: under
 app.hofstad.net hører Konto til alle delene, så ingen del er valgt og menyen har bare de felles punktene
 (`shellPart` i `public/konto.js`). Siden har ingen egen fanerad.

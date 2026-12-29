@@ -124,6 +124,7 @@ test('på en gammel adresse peker menyen til den samlede siden, uten «Alt samle
   assert.deepEqual(felles.map((i) => [i.id, i.url]), [['idag', 'https://app.hofstad.net/']], 'I dag til forsiden, søket er delens eget');
   const deler = own.find((x) => x.parts).groups[0].items;
   assert.ok(deler.every((i) => i.url.startsWith('https://app.hofstad.net/')), 'alle delene til app.hofstad.net');
+  assert.deepEqual(deler.map((i) => i.id), ['vaeret', 'status'], 'innlogget bare delene personen har');
   assert.deepEqual(deler.filter((i) => i.part).map((i) => i.id), ['status']);
   const all = own.flatMap((x) => x.groups.flatMap((g) => g.items));
   assert.ok(!all.some((i) => i.label === 'Alt samlet' || i.id === 'app'));
@@ -289,4 +290,11 @@ test('Admin › I delene lenker til Flyloggs egen adresse med ?egen, så forside
   const flylogg = admin.split('\n').filter((l) => l.includes("site: 'flylogg'"));
   assert.ok(flylogg.length > 0);
   for (const l of flylogg) assert.match(l, /path: '\?egen#\//);
+});
+
+test('velgeren står under merket, og delene står ikke lenger nederst', () => {
+  const src = readFileSync(new URL('../../public/shell/v1/shell.js', import.meta.url), 'utf8');
+  assert.match(src, /side\.append\(partPicker\(partSec\.groups\[0\]\.items\)\)/);
+  assert.match(src, /side\.append\(list, meCard\(me, root, null, pending\)\)/);
+  assert.match(src, /sheet\.prepend\(ps\)/, 'delene øverst i Mer');
 });

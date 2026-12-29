@@ -204,9 +204,10 @@ export function buildMenu({ part, app, root, appRoot, items, me, last }) {
   const felles = [{ id: 'idag', label: 'I dag', url: home, ico: 'idag' }];
   if (onApp) felles.push({ id: 'sok', label: 'Søk', url: new URL('sok', appRoot).href, ico: 'sok', search: true });
   sections.push({ head: { text: 'Felles' }, groups: [{ name: null, items: felles }] });
-  // Én linje per del (bryteren nederst), alltid til adressene på den samlede siden. Ingen egen «Alt samlet»: merket
-  // øverst og «I dag» går til forsiden.
-  sections.push({ head: { text: 'Deler' }, parts: true, groups: [{ name: null, items: PARTS.map((p) => ({ id: p.id, label: p.name, logo: p.id, url: partHref(p.id, { app: onApp, root: appRoot }), part: p.id === cur })) }] });
+  // Delene (velgeren under merket på PC, øverst i Mer på mobil), alltid til adressene på den samlede siden. Innlogget
+  // bare de personen har tilgang til, og den man står i. Ingen egen «Alt samlet»: merket og «I dag» går til forsiden.
+  const shown = me ? visibleParts(me, cur) : PARTS;
+  sections.push({ head: { text: 'Deler' }, parts: true, groups: [{ name: null, items: shown.map((p) => ({ id: p.id, label: p.name, logo: p.id, url: partHref(p.id, { app: onApp, root: appRoot }), part: p.id === cur })) }] });
   if (!app) {
     // Delens meny ligger rett etter Felles, uten egen overskrift. Under app skjules delens eget søk, for Felles har søk.
     const its = (onApp ? items.filter((i) => i.id !== 'sok') : items).map((i) => ({ ...i, url: new URL(i.href, root).href }));
@@ -382,6 +383,36 @@ function partSwitch(items) {
   return row;
 }
 
+/** Velgeren under merket: delen man står i (logo og navn), og et trykk viser alle delene personen har. Uten valgt del
+ * (forsiden på app) står «Velg del». Lukkes ved klikk utenfor og med Escape. */
+let pickListening = false;
+export function partPicker(items) {
+  const dd = h('details', 'hn-pick');
+  const sum = h('summary', 'hn-pick-s');
+  const cur = items.find((i) => i.part);
+  sum.append(cur ? logo(cur.logo) : icon('mer'), h('span', 'hn-l', cur ? cur.label : 'Velg del'), icon('pil', { cls: 'hn-pick-car' }));
+  sum.setAttribute('aria-label', cur ? `Del: ${cur.label}. Bytt del` : 'Velg del');
+  const list = h('div', 'hn-pick-list');
+  for (const i of items) {
+    const a = link(i.url, 'hn-pick-a', logo(i.logo), h('span', 'hn-l', i.label));
+    a.dataset.part = '';
+    if (i.part) a.setAttribute('aria-current', 'true');
+    list.append(a);
+  }
+  dd.append(sum, list);
+  if (!pickListening) {
+    pickListening = true;
+    const shut = (e) => document.querySelectorAll('details.hn-pick[open]').forEach((d) => {
+      if (e.type === 'click' && d.contains(e.target)) return;
+      d.open = false;
+      if (e.type === 'keydown') d.querySelector('summary')?.focus();
+    });
+    document.addEventListener('click', shut);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') shut(e); });
+  }
+  return dd;
+}
+
 function nav(el, opts) {
   const { app, root, appRoot, me, pending } = opts;
   const sections = buildMenu(opts);
@@ -399,7 +430,9 @@ function nav(el, opts) {
   const parts = () => (partSec ? partSwitch(partSec.groups[0].items) : null);
   const list = h('div', 'hn-side-list');
   list.append(...renderSections(sections.filter((x) => !x.parts), 'hn-side'));
-  side.append(list, meCard(me, root, parts(), pending));
+  // Velgeren rett under merket når personen har mer enn én del
+  if (partSec && partSec.groups[0].items.length > 1) side.append(partPicker(partSec.groups[0].items));
+  side.append(list, meCard(me, root, null, pending));
   // Bunnmenyen på mobil: tre faste plasser og pluss i midten, resten under Mer i de samme gruppene
   const flat = sections.flatMap((s) => s.groups.flatMap((g) => g.items));
   const own = sections.filter((s) => !s.parts && s.head?.text !== 'Felles').flatMap((s) => s.groups.flatMap((g) => g.items));
@@ -425,8 +458,9 @@ function nav(el, opts) {
   const sheet = h('div', 'hn-sheet'); sheet.hidden = true; sheet.id = 'hn-sheet';
   // Mer: punktene, så delene, temavalget og knappen med deg nederst som i sidemenyen
   sheet.append(...renderSections(sections.filter((x) => !x.parts), 'hn-sheet', skip));
-  if (me || pending) sheet.append(meCard(me, root, parts(), pending));
-  else if (partSec) sheet.append(parts());
+  // Mer på mobil: delene øverst, så punktene, temavalget og deg nederst
+  if (partSec && partSec.groups[0].items.length > 1) { const ps = parts(); ps.classList.add('hn-parts-top'); sheet.prepend(ps); }
+  if (me || pending) sheet.append(meCard(me, root, null, pending));
   const m = h('button', 'hn-bottom-a'); m.type = 'button'; m.setAttribute('aria-expanded', 'false'); m.setAttribute('aria-controls', 'hn-sheet');
   m.append(icon('mer'), h('span', null, 'Mer'));
   m.addEventListener('click', () => { sheet.hidden = !sheet.hidden; m.setAttribute('aria-expanded', String(!sheet.hidden)); });

@@ -10,20 +10,39 @@
   },
   "methods": {
     "access": {
-      "args": ["email", "site"],
+      "args": [
+        "email",
+        "site"
+      ],
       "returns": "{ ok, allowed, id, name, owner, level: { id, name }, admin, sites, rights, deny }. allowed: false gir bare { ok, allowed }. Sidene husker et ja høyst 60 s og et nei ikke i det hele tatt."
     },
     "checkToken": {
-      "args": ["token", "site", "kind"],
+      "args": [
+        "token",
+        "site",
+        "kind"
+      ],
       "returns": "{ ok, allowed, id, email_hash, token, level: { id, name }, rights, deny, write }. email_hash er SHA-256 av adressen (små bokstaver, uten mellomrom), så siden finner sin egen bruker. kind er api eller mcp. Personens nivå og sider sjekkes på nytt ved hvert kall."
     },
     "handle": {
-      "args": ["request", "who"],
+      "args": [
+        "request",
+        "who"
+      ],
       "returns": "Response for /konto/ (filer, who uten e-post) og /api/konto/ (who = { email, site } etter at siden har sjekket JWT-en fra Access)."
     },
     "ownerPrefs": {
-      "args": ["site"],
+      "args": [
+        "site"
+      ],
       "returns": "{ ok, prefs: { nøkkel: { v, at } } }: innstillingene til eieren på siden, som GET /api/konto/prefs gir eieren. Bare eieren, for jobber uten innlogget person (e-posten kvelden før i Været). Ukjent side eller feil gir ok: false og tom prefs."
+    },
+    "prefsWith": {
+      "args": [
+        "site",
+        "key"
+      ],
+      "returns": "{ ok, people: [{ id, prefs: { nøkkel: { v, at } } }] }: innstillingene på siden til dem som selv har lagret nøkkelen og fortsatt har tilgang til siden, høyst 500. Ingen adresser, navn eller nivå. For jobber uten innlogget person (varsler i nettleseren kvelden før i Været). Ukjent side, ugyldig nøkkel eller feil gir ok: false."
     }
   }
 }

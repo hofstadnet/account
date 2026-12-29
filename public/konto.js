@@ -87,6 +87,8 @@ function currentPart() {
   if (/^app\./.test(location.hostname)) return BASE.replace(/^\//, '') || null;
   return HOSTS[location.hostname.split('.')[0]] || null;
 }
+// Delen toppfeltet og menyen viser: ingen under app.hofstad.net, der Konto hører til alle delene
+const shellPart = () => (/^app\./.test(location.hostname) ? null : currentPart());
 async function partItems() {
   if (!currentPart()) return [];
   try {
@@ -98,11 +100,14 @@ async function partItems() {
 }
 async function shell() {
   // Innstillinger og Admin ligger i knappen med navnet nederst i menyen (fellespakken), ikke som egne punkter
+  // Under app.hofstad.net er Konto felles for alle delene: ingen del er valgt, og menyen har ikke punktene til delen
+  // siden tilfeldigvis står under (skallet sender /konto/ gjennom første del som svarer). På en dels egen adresse står
+  // delens meny som før.
   const items = [];
-  const own = (await partItems()).filter((i) => !String(i?.href || '').startsWith('konto'));
+  const own = shellPart() ? (await partItems()).filter((i) => !String(i?.href || '').startsWith('konto')) : [];
   try {
     const m = await import('./shell/v1/shell.js');
-    await m.mountShell({ part: currentPart(), root: `${BASE}/`, side: true, items: [...items, ...own.map((i) => ({ ...i, primary: false }))] });
+    await m.mountShell({ part: shellPart(), root: `${BASE}/`, side: true, items: [...items, ...own.map((i) => ({ ...i, primary: false }))] });
 
   } catch { /* uten meny virker siden fortsatt */ }
 }
@@ -126,15 +131,15 @@ const SEG = { flylogg: 'flylogg', vaeret: 'vaeret', status: 'status' };
 const partUrl = (site, path) => (ON_APP ? `/${SEG[site]}/${path}` : `${OWN[site]}/${path}`);
 // Innstillinger som hører til én del og lagres der (Konto har dem ikke): bare lenker
 const PART_SETTINGS = [
-  { site: 'flylogg', path: '#/innstillinger', label: 'Innstillinger', text: 'Profil, synlighet for nye turer, koblinger og eksport av turene' },
+  { site: 'flylogg', path: '#/innstillinger', label: 'Innstillinger', text: 'Profil, synlighet for nye turer, koblinger og turene som tabell' },
 ];
 // Administrasjon i delene. Sidene finnes bare for eieren og bare på delenes egne adresser (beslutning 0002 i app).
 const PART_ADMIN = [
   { site: 'flylogg', path: '#/brukere', label: 'Brukere og klubber', text: 'Forespørsler om medlemskap, klubben til hver bruker og nye klubber' },
-  { site: 'flylogg', path: '#/status', label: 'Status for Flylogg', text: 'Henting, kø og feil i Flylogg' },
   { site: 'vaeret', path: 'stasjoner', label: 'Stasjoner og kilder', text: 'Stasjonene, kildene og oppsettet for hentingen' },
-  { site: 'vaeret', path: 'status', label: 'Drift i Været', text: 'Hentingen per kilde og siste feil' },
-  { site: 'status', path: '#/avansert', label: 'Status Avansert', text: 'Jobber, målinger, kostnad, avhengigheter og logg' },
+  // Drift for alle delene står ett sted. Det bare Flylogg og Været har (hver kilde, revisjonsloggen), lenkes fra kortet
+  // til delen i Status › Avansert.
+  { site: 'status', path: '#/avansert', label: 'Drift', text: 'Jobber, målinger, kostnad, avhengigheter og logg for alle delene, i Status › Avansert' },
   { site: 'status', path: '#/avansert/arkitektur', label: 'Arkitektur og datamodell', text: 'Tegning av hele løsningen, flytene, datamodellen og hver tjeneste' },
 ];
 const THEMES = [['light', 'Lys'], ['auto', 'Som systemet'], ['dark', 'Mørk']];
@@ -337,7 +342,7 @@ async function render() {
     me = await call('/me');
   } catch (e) {
     // Uten innlogging eller tilgang: menyen likevel, og en vei videre
-    try { const m = await import('./shell/v1/shell.js'); await m.mountShell({ part: currentPart(), root: `${BASE}/`, items: [] }); } catch { /* uten meny */ }
+    try { const m = await import('./shell/v1/shell.js'); await m.mountShell({ part: shellPart(), root: `${BASE}/`, items: [] }); } catch { /* uten meny */ }
     const out = e.status === 401;
     $('main').replaceChildren(
       h('h1', {}, out ? 'Logg inn' : 'Ingen tilgang'),

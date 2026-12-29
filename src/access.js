@@ -9,8 +9,8 @@ import { ensureSchema } from './store.js';
 
 export const SITES = ['flylogg', 'vaeret', 'status', 'kunnskap'];
 // Rettighetene sidene kjenner. Unntak for enkeltstasjoner skrives «station:<nummer>».
-export const RIGHTS = ['history:all', 'forecast:all', 'thermal', 'api', 'mcp', 'private', 'webcam'];
-export const RIGHT = /^(history:all|forecast:all|thermal|api|mcp|private|webcam|station:[0-9]{1,9})$/;
+export const RIGHTS = ['history:all', 'forecast:all', 'thermal', 'api', 'mcp', 'private', 'webcam', 'clubflights'];
+export const RIGHT = /^(history:all|forecast:all|thermal|api|mcp|private|webcam|clubflights|station:[0-9]{1,9})$/;
 
 export const lower = (s) => String(s ?? '').trim().toLowerCase();
 // Enkel sjekk uten regulære uttrykk som kan gå i lås (ReDoS): én @, ingen mellomrom eller skilletegn, punktum i domenet

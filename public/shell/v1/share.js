@@ -10,7 +10,10 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 // Egenskapene som avgjør hvordan SVG-en ser ut. De leses fra stilarket (getComputedStyle) og settes som
 // presentasjonsattributter på kopien, fordi stilarket ikke følger med når SVG-en blir et bilde.
 const SVG_PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-linejoin',
-  'stroke-linecap', 'opacity', 'font-family', 'font-size', 'font-weight', 'text-anchor', 'dominant-baseline', 'paint-order'];
+  'stroke-linecap', 'opacity', 'font-family', 'font-size', 'font-weight', 'text-anchor', 'dominant-baseline', 'paint-order',
+  'stop-color', 'stop-opacity', 'filter'];
+// Gjennomsiktigheten tas ikke fra elementer med CSS-animasjon, så bildet ikke fanger dem halvveis inn eller ut
+const ANIMATED = new Set(['opacity', 'fill-opacity']);
 
 const loadImg = (url) => new Promise((ok, fail) => {
   const img = new Image();
@@ -47,7 +50,9 @@ export function fontFaces(href = 'konto/shell/v1/fonts/fonts.css') {
 /**
  * Kopi av SVG-en med utseendet som attributter. Skjulte deler tas bort. pad utvider viewBox (andel på hver side),
  * scale gir flere punkter. layer(navn) kan gi gjennomsiktigheten (0–1, eller true/false) for elementer med data-layer,
- * så et bilde kan vise et annet steg enn skjermen uten å vente på overganger i CSS.
+ * så et bilde kan vise et annet steg enn skjermen uten å vente på overganger i CSS. Fargeforløp (stop-color) og filter
+ * følger med; partikler (data-particle) og animateMotion tas bort, og elementer med CSS-animasjon får ikke opacity
+ * fra skjermen.
  */
 export function inlineSvg(svg, { pad = 0, scale = 1, layer = null } = {}) {
   const copy = svg.cloneNode(true);
@@ -58,13 +63,17 @@ export function inlineSvg(svg, { pad = 0, scale = 1, layer = null } = {}) {
     // Lag (data-layer) som er skjult på skjermen, beholdes når layer() avgjør hva bildet viser
     const keep = layer && n.closest?.('[data-layer]');
     if ((cs.display === 'none' || cs.visibility === 'hidden') && !keep) { if (i) drop.push(d); return; }
+    const anim = cs.animationName && cs.animationName !== 'none';
     for (const p of SVG_PROPS) {
+      if (anim && ANIMATED.has(p)) continue;
       const v = cs.getPropertyValue(p);
       if (v && v !== 'normal' && !(p === 'stroke-dasharray' && v === 'none')) d.setAttribute(p, v);
     }
     d.removeAttribute('class');
   });
   for (const d of drop) d.remove();
+  // Bevegelse hører ikke hjemme i et stillbilde: partikler (data-particle) og animateMotion tas bort
+  for (const d of copy.querySelectorAll('[data-particle], animateMotion')) d.remove();
   if (layer) for (const d of [copy, ...copy.querySelectorAll('[data-layer]')]) {
     if (!d.hasAttribute('data-layer')) continue;
     const v = layer(d.getAttribute('data-layer'));

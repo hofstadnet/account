@@ -108,8 +108,12 @@ test('under app: søk ett sted, delene som egne linjer og delens meny uten søk'
   const own = buildMenu({ part: 'vaeret', root: new URL('https://wx.example.invalid/'), items, me: { sites: ['vaeret'], admin: true } });
   assert.ok(!own.flatMap((x) => x.groups.flatMap((g) => g.items)).some((i) => ['konto', 'admin'].includes(i.id)));
   const src = readFileSync(new URL('../../public/shell/v1/shell.js', import.meta.url), 'utf8');
-  assert.match(src, /const admin = me\.admin \? item\(new URL\('konto\/admin', root\)/, 'Admin bare for Admin');
-  assert.doesNotMatch(src, /menu\.append\(item\(new URL\('konto\/admin'/, 'Admin står ikke bare inne i knappen med navnet');
+  assert.match(src, /if \(me\.admin\) \{\n\s+admin = current\(link\(new URL\('konto\/admin', root\)/, 'Admin bare for Admin');
+  // Innstillinger og Logg ut er ikonknapper med tekst på linjen med navnet, ingen meny å åpne
+  assert.match(src, /tool\(new URL\('konto\/', root\)\.pathname, 'innstillinger', 'Innstillinger'\)/);
+  assert.match(src, /tool\('\/cdn-cgi\/access\/logout', 'loggut', 'Logg ut'/);
+  assert.match(src, /a\.title = label; a\.setAttribute\('aria-label', label\)/);
+  assert.doesNotMatch(src, /hn-me-menu|aria-expanded', 'false'\); who/, 'ingen navnemeny');
 });
 
 test('på en gammel adresse peker menyen til den samlede siden, uten «Alt samlet»', async () => {

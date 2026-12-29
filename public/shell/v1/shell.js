@@ -275,10 +275,8 @@ function initials(name) {
   return String(name || '').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '·';
 }
 
-/** Nederst i sidemenyen (og i Mer på mobil): delene, temavalget, Admin som egen knapp (bare for Admin) og en knapp
- * med navnet og nivået, som åpner Innstillinger og Logg ut. */
-let meSeq = 0;
-let meListening = false;
+/** Nederst i sidemenyen (og i Mer på mobil): delene, temavalget, Admin som egen knapp (bare for Admin) og en linje med
+ * navnet og nivået, Innstillinger (tannhjul) og Logg ut som ikonknapper. Ingen meny å åpne. */
 function meCard(me, root, parts = null, pending = false) {
   const wrap = h('div', 'hn-me-wrap');
   const card = h('div', 'hn-me');
@@ -289,34 +287,31 @@ function meCard(me, root, parts = null, pending = false) {
     wrap.append(...(parts ? [parts] : []), themeChoice(), card);
     return wrap;
   }
-  const id = `hn-me-menu-${++meSeq}`;
-  const menu = h('div', 'hn-me-menu'); menu.id = id; menu.hidden = true;
-  const item = (href, ico, label) => { const a = link(href, 'hn-me-i', icon(ico), h('span', null, label)); if (isActive(new URL(href, location.href).href)) a.setAttribute('aria-current', 'page'); return a; };
-  menu.append(item(new URL('konto/', root).pathname, 'innstillinger', 'Innstillinger'));
-  menu.append(item('/cdn-cgi/access/logout', 'loggut', 'Logg ut'));
-  // Admin synlig uten å åpne knappen med navnet. Under app sender Konto videre til delens egen adresse.
-  const admin = me.admin ? item(new URL('konto/admin', root).pathname, 'skjold', 'Admin') : null;
-  admin?.classList.add('hn-me-admin');
-  const who = h('button', 'hn-me-who'); who.type = 'button';
-  who.setAttribute('aria-expanded', 'false'); who.setAttribute('aria-controls', id);
-  const txt = h('span', 'hn-me-t');
-  txt.append(h('b', null, me.name || 'Konto'));
-  if (me.level) txt.append(levelBadge(me.level.id, me.level.name));
-  who.append(h('span', 'hn-avatar', initials(me.name)), txt, icon('pil', { cls: 'hn-me-caret' }));
-  who.setAttribute('aria-label', `${me.name || 'Konto'}, ${me.level?.name || ''}: Innstillinger og Logg ut`.replace(', :', ':'));
-  who.addEventListener('click', () => { menu.hidden = !menu.hidden; who.setAttribute('aria-expanded', String(!menu.hidden)); });
-  card.append(who);
-  if (!meListening) {
-    // Klikk utenfor og Escape lukker
-    meListening = true;
-    const shut = (e) => document.querySelectorAll('.hn-me-who[aria-expanded="true"]').forEach((b) => {
-      if (e.type === 'click' && b.closest('.hn-me-wrap')?.contains(e.target)) return;
-      b.setAttribute('aria-expanded', 'false'); const m = document.getElementById(b.getAttribute('aria-controls')); if (m) m.hidden = true;
-    });
-    document.addEventListener('click', shut);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') shut(e); });
+  const current = (a) => { if (isActive(new URL(a.href, location.href).href)) a.setAttribute('aria-current', 'page'); return a; };
+  // Admin synlig over linjen med navnet. Under app sender Konto videre til delens egen adresse.
+  let admin = null;
+  if (me.admin) {
+    admin = current(link(new URL('konto/admin', root).pathname, 'hn-me-i hn-me-admin', icon('skjold'), h('span', null, 'Admin')));
   }
-  wrap.append(...(parts ? [parts] : []), themeChoice(), ...(admin ? [admin] : []), menu, card);
+  const who = h('div', 'hn-me-who');
+  const txt = h('span', 'hn-me-t');
+  const name = h('b', null, me.name || 'Konto');
+  if (me.name) name.title = me.name;
+  txt.append(name);
+  if (me.level) txt.append(levelBadge(me.level.id, me.level.name));
+  who.append(h('span', 'hn-avatar', initials(me.name)), txt);
+  // Ikonknappene med tekst ved hold over og for skjermleser. Logg ut står sist, med en strek imellom, så den ikke
+  // trykkes ved et uhell.
+  const tool = (href, ico, label, cls = '') => {
+    const a = link(href, `hn-me-b${cls}`, icon(ico));
+    a.title = label; a.setAttribute('aria-label', label);
+    return a;
+  };
+  const tools = h('div', 'hn-me-tools');
+  tools.append(current(tool(new URL('konto/', root).pathname, 'innstillinger', 'Innstillinger')), h('span', 'hn-me-sep'),
+    tool('/cdn-cgi/access/logout', 'loggut', 'Logg ut', ' hn-me-out'));
+  card.append(who, tools);
+  wrap.append(...(parts ? [parts] : []), themeChoice(), ...(admin ? [admin] : []), card);
   return wrap;
 }
 

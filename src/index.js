@@ -7,6 +7,8 @@
 //   Access i forespørselen selv (src/jwt.js) og stoler ikke på e-postadressen siden sender.
 // - ownerPrefs(site): innstillingene til eieren på siden, for jobber uten innlogget person (e-posten til eieren
 //   kvelden før i Været). Bare eieren, aldri andre personer (beslutning 0004).
+// - prefsWith(site, key): innstillingene til dem som selv har lagret nøkkelen og har tilgang til siden, uten adresser
+//   eller navn (varsler i nettleseren kvelden før i Været, beslutning 0005).
 // Svarer ikke Konto, slipper sidene bare inn eieren (OWNER_EMAIL hos dem). Tilgang åpnes aldri for flere.
 // Logger har aldri adresser, tokener eller innhold fra forespørselen. Bare hva som skjedde og status.
 
@@ -14,7 +16,7 @@ import { WorkerEntrypoint } from 'cloudflare:workers';
 import { accessFor } from './access.js';
 import { checkToken, cleanTokens } from './tokens.js';
 import { handle } from './http.js';
-import { ownerPrefs } from './prefs.js';
+import { ownerPrefs, prefsWith } from './prefs.js';
 import { verifiedWho } from './jwt.js';
 import { backup } from './backup.js';
 import { report } from './status.js';
@@ -60,5 +62,8 @@ export class AccountApi extends WorkerEntrypoint {
   }
   async ownerPrefs(site) {
     return ownerPrefs(this.env, site);
+  }
+  async prefsWith(site, key) {
+    return prefsWith(this.env, site, key);
   }
 }

@@ -81,7 +81,8 @@ const OWN = { flylogg: 'https://flights.hofstad.net', vaeret: 'https://wx.hofsta
 function ownSite() {
   if (!/^app\./.test(location.hostname)) return null;
   const part = currentPart();
-  const site = me?.sites?.includes(part) ? part : ['status', 'flylogg', 'vaeret'].find((s) => me?.sites?.includes(s));
+  // Kunnskap har ingen egen adresse: da brukes en annen del personen har
+  const site = me?.sites?.includes(part) && OWN[part] ? part : ['status', 'flylogg', 'vaeret'].find((s) => me?.sites?.includes(s));
   return site ? OWN[site] : null;
 }
 function currentPart() {

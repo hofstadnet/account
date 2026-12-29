@@ -33,13 +33,16 @@ function link(href, cls, ...kids) { const a = h('a', cls); a.href = href; a.appe
 /** Delens rot: der shell.js ligger, to nivåer opp fra konto/shell/v1/. */
 export function rootOf(moduleUrl) { return new URL('../../../', moduleUrl); }
 
-/** Adressen til en del: på app under /<id>/, ellers delens egen vert. */
+/** Adressen til en del: alltid under /<id>/ på den samlede siden, også fra en gammel adresse (status.hofstad.net,
+ *  flights.hofstad.net, wx.hofstad.net). root er roten til app (lokalt og i prøver), ellers app.hofstad.net. */
 export function partHref(id, { app, root }) {
   const p = PARTS.find((x) => x.id === id);
   if (!p) return null;
-  if (app) return new URL(`${id}/`, root).href;
-  return p.host ? `https://${p.host}/` : `${APP}${id}/`;
+  return new URL(`${id}/`, app ? root : APP).href;
 }
+
+/** Forsiden på den samlede siden: roten til app når man står der, ellers app.hofstad.net. */
+export function homeOf(appRoot) { return appRoot ? appRoot.href : APP; }
 
 /** Hvilke deler som skal vises: de personen har (me.sites), og alltid den man står i. */
 export function visibleParts(me, current) {
@@ -143,23 +146,22 @@ async function loadMe(root) {
 }
 
 function topbar(el, { part, app, root, appRoot, me, health, pending, last }) {
-  const cur = PARTS.find((p) => p.id === part);
   const bar = h('div', 'hn-top-in');
-  // Merket: på app.hofstad.net (skallet eller en del under det) Hofstad.NET-merket til forsiden på app, ellers delens
-  // logo og navn til delens forside
+  // Merket: Hofstad.NET-merket til forsiden på den samlede siden («I dag»), også fra en gammel adresse. Hvilken del
+  // man står i, viser bytteren.
   const onApp = !!appRoot;
-  const brand = onApp ? link(appRoot.href, 'hn-brand', icon('hofstadnet')) : link(new URL('./', root).href, 'hn-brand', cur ? logo(cur.id) : icon('hofstadnet'));
-  brand.setAttribute('aria-label', onApp ? 'Hofstad.NET, I dag' : `${cur?.name || 'Hofstad.NET'}, forsiden`);
-  brand.append(h('span', 'hn-brand-t', onApp ? 'Hofstad.NET' : cur?.name || 'Hofstad.NET'));
+  const brand = link(homeOf(appRoot), 'hn-brand', icon('hofstadnet'));
+  brand.setAttribute('aria-label', 'Hofstad.NET, I dag');
+  brand.append(h('span', 'hn-brand-t', 'Hofstad.NET'));
   bar.append(brand);
-  // Bytteren mellom delene. På app vises alltid alle (de har åpne forsider), ellers de personen har.
-  // Utlogget vises alle delene (de har åpne forsider), innlogget de personen har
+  // Bytteren mellom delene, alltid til adressene på den samlede siden. På app og utlogget vises alle (de har åpne
+  // forsider), ellers de personen har.
   const parts = onApp || !me ? PARTS : visibleParts(me, part);
   if (parts.length > 1 || onApp) {
     const sw = h('nav', 'hn-switch');
     sw.setAttribute('aria-label', 'Delene');
     for (const p of parts) {
-      const a = link(onApp ? partHref(p.id, { app: true, root: appRoot }) : partHref(p.id, { app: false, root }), 'hn-switch-a', logo(p.id), h('span', null, p.name));
+      const a = link(partHref(p.id, { app: onApp, root: appRoot }), 'hn-switch-a', logo(p.id), h('span', null, p.name));
       if (p.id === part) a.setAttribute('aria-current', 'page');
       else if (app && p.id === last?.id) a.setAttribute('aria-current', 'true');
       sw.append(a);
@@ -189,44 +191,31 @@ function topbar(el, { part, app, root, appRoot, me, health, pending, last }) {
   el.replaceChildren(bar);
 }
 
-/** Menyen som data: seksjoner med valgfri overskrift (delens logo og navn på app), og grupper inni dem. */
+/** Menyen som data: seksjoner med valgfri overskrift, og grupper inni dem. Samme meny på den samlede siden og på
+ *  de gamle adressene: Felles, delene (til adressene på app.hofstad.net) og menyen til delen man står i. */
 export function buildMenu({ part, app, root, appRoot, items, me, last }) {
   const onApp = app || !!appRoot;
+  const home = homeOf(appRoot);
   // På «I dag» og Søk (app) står delen man kom fra, med menyen sin, så man ikke mister plassen
   const cur = part || (app && last ? last.id : null);
   const sections = [];
-  if (onApp) {
-    // Søk åpner søket over siden man står på (search.js). Adressen sok er reserven når det ikke går.
-    const felles = [{ id: 'idag', label: 'I dag', url: appRoot.href, ico: 'idag' },
-      { id: 'sok', label: 'Søk', url: new URL('sok', appRoot).href, ico: 'sok', search: true }];
-    sections.push({ head: { text: 'Felles' }, groups: [{ name: null, items: felles }] });
-  }
-  if (onApp) {
-    // Under app: én linje per del (bytteren på PC), og bare menyen til delen man står i
-    sections.push({ head: { text: 'Deler' }, parts: true, groups: [{ name: null, items: PARTS.map((p) => ({ id: p.id, label: p.name, logo: p.id, url: partHref(p.id, { app: true, root: appRoot }), part: p.id === cur })) }] });
-  }
+  // Søk åpner søket over siden man står på (search.js), bare under app. Adressen sok er reserven når det ikke går.
+  // På en gammel adresse har delen sitt eget søk i menyen sin.
+  const felles = [{ id: 'idag', label: 'I dag', url: home, ico: 'idag' }];
+  if (onApp) felles.push({ id: 'sok', label: 'Søk', url: new URL('sok', appRoot).href, ico: 'sok', search: true });
+  sections.push({ head: { text: 'Felles' }, groups: [{ name: null, items: felles }] });
+  // Én linje per del (bryteren nederst), alltid til adressene på den samlede siden. Ingen egen «Alt samlet»: merket
+  // øverst og «I dag» går til forsiden.
+  sections.push({ head: { text: 'Deler' }, parts: true, groups: [{ name: null, items: PARTS.map((p) => ({ id: p.id, label: p.name, logo: p.id, url: partHref(p.id, { app: onApp, root: appRoot }), part: p.id === cur })) }] });
   if (!app) {
-    // Under app står delen som en seksjon med logo og navn
-    // Under app ligger delens meny rett under delen i Deler (sidemenyen) og under flisene (Mer), uten egen overskrift.
-    // Delens eget søk skjules der, for Felles har søk.
+    // Delens meny ligger rett etter Felles, uten egen overskrift. Under app skjules delens eget søk, for Felles har søk.
     const its = (onApp ? items.filter((i) => i.id !== 'sok') : items).map((i) => ({ ...i, url: new URL(i.href, root).href }));
-    sections.push({ head: null, under: onApp ? part : null, groups: groupItems(its) });
+    sections.push({ head: null, under: part, groups: groupItems(its) });
   } else if (last) {
     const its = last.items.filter((i) => i.id !== 'sok').map((i) => ({ ...i, url: new URL(i.href, last.root).href }));
     sections.push({ head: null, under: last.id, groups: groupItems(its) });
   }
-  // Hofstad.NET nederst: de andre delene (på egen adresse bare dem personen har) og appen. Ingen lenke til bloggen:
-  // merket øverst og bunnteksten på hver del holder. Gruppen vises ikke når den blir tom (under app).
-  const others = [];
-  if (!onApp) {
-    for (const p of visibleParts(me, part)) {
-      if (p.id === part) continue;
-      others.push({ id: p.id, label: p.name, logo: p.id, url: partHref(p.id, { app: false, root }), ext: true });
-    }
-    if (part) others.push({ id: 'app', label: 'Alt samlet', mark: true, url: `${APP}${part}/`, ext: true });
-  }
-  // Innstillinger og Admin ligger i knappen med navnet og nivået nederst (meCard), ikke som egne punkter her
-  if (others.length) sections.push({ head: { text: 'Hofstad.NET' }, groups: [{ name: null, items: others }] });
+  // Innstillinger og Admin ligger nederst ved knappen med navnet og nivået (meCard), ikke som egne punkter her
   return sections;
 }
 
@@ -286,8 +275,8 @@ function initials(name) {
   return String(name || '').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '·';
 }
 
-/** Nederst i sidemenyen (og i Mer på mobil): temavalget og en knapp med navnet og nivået. Knappen åpner
- * Innstillinger, Admin (bare for Admin) og Logg ut. Innstillinger og Admin står ikke som egne punkter i menyen. */
+/** Nederst i sidemenyen (og i Mer på mobil): delene, temavalget, Admin som egen knapp (bare for Admin) og en knapp
+ * med navnet og nivået, som åpner Innstillinger og Logg ut. */
 let meSeq = 0;
 let meListening = false;
 function meCard(me, root, parts = null, pending = false) {
@@ -304,15 +293,17 @@ function meCard(me, root, parts = null, pending = false) {
   const menu = h('div', 'hn-me-menu'); menu.id = id; menu.hidden = true;
   const item = (href, ico, label) => { const a = link(href, 'hn-me-i', icon(ico), h('span', null, label)); if (isActive(new URL(href, location.href).href)) a.setAttribute('aria-current', 'page'); return a; };
   menu.append(item(new URL('konto/', root).pathname, 'innstillinger', 'Innstillinger'));
-  if (me.admin) menu.append(item(new URL('konto/admin', root).pathname, 'skjold', 'Admin'));
   menu.append(item('/cdn-cgi/access/logout', 'loggut', 'Logg ut'));
+  // Admin synlig uten å åpne knappen med navnet. Under app sender Konto videre til delens egen adresse.
+  const admin = me.admin ? item(new URL('konto/admin', root).pathname, 'skjold', 'Admin') : null;
+  admin?.classList.add('hn-me-admin');
   const who = h('button', 'hn-me-who'); who.type = 'button';
   who.setAttribute('aria-expanded', 'false'); who.setAttribute('aria-controls', id);
   const txt = h('span', 'hn-me-t');
   txt.append(h('b', null, me.name || 'Konto'));
   if (me.level) txt.append(levelBadge(me.level.id, me.level.name));
   who.append(h('span', 'hn-avatar', initials(me.name)), txt, icon('pil', { cls: 'hn-me-caret' }));
-  who.setAttribute('aria-label', `${me.name || 'Konto'}, ${me.level?.name || ''}: Innstillinger${me.admin ? ', Admin' : ''} og Logg ut`.replace(', :', ':'));
+  who.setAttribute('aria-label', `${me.name || 'Konto'}, ${me.level?.name || ''}: Innstillinger og Logg ut`.replace(', :', ':'));
   who.addEventListener('click', () => { menu.hidden = !menu.hidden; who.setAttribute('aria-expanded', String(!menu.hidden)); });
   card.append(who);
   if (!meListening) {
@@ -325,7 +316,7 @@ function meCard(me, root, parts = null, pending = false) {
     document.addEventListener('click', shut);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') shut(e); });
   }
-  wrap.append(...(parts ? [parts] : []), themeChoice(), menu, card);
+  wrap.append(...(parts ? [parts] : []), themeChoice(), ...(admin ? [admin] : []), menu, card);
   return wrap;
 }
 
@@ -397,14 +388,13 @@ function partSwitch(items) {
 }
 
 function nav(el, opts) {
-  const { app, root, part, appRoot, me, pending } = opts;
-  const onApp = app || !!appRoot;
+  const { app, root, appRoot, me, pending } = opts;
   const sections = buildMenu(opts);
-  // Sidemenyen på PC: merket øverst, gruppene med ikoner, Hofstad.NET og kortet nederst
+  // Sidemenyen på PC: merket øverst, gruppene med ikoner, delene, Admin og kortet nederst
   const side = h('div', 'hn-side');
-  const cur = PARTS.find((p) => p.id === part);
-  const brand = onApp ? link(appRoot.href, 'hn-side-brand', icon('hofstadnet')) : link(new URL('./', root).href, 'hn-side-brand', cur ? logo(cur.id) : icon('hofstadnet'));
-  brand.append(h('span', null, onApp ? 'Hofstad.NET' : cur?.name || 'Hofstad.NET'));
+  const brand = link(homeOf(appRoot), 'hn-side-brand', icon('hofstadnet'));
+  brand.setAttribute('aria-label', 'Hofstad.NET, I dag');
+  brand.append(h('span', null, 'Hofstad.NET'));
   const head = h('div', 'hn-side-top');
   head.append(brand, healthDot(opts.health));
   side.append(head);
@@ -417,12 +407,11 @@ function nav(el, opts) {
   side.append(list, meCard(me, root, parts(), pending));
   // Bunnmenyen på mobil: tre faste plasser og pluss i midten, resten under Mer i de samme gruppene
   const flat = sections.flatMap((s) => s.groups.flatMap((g) => g.items));
-  const own = sections.filter((s) => !s.parts && s.head?.text !== 'Hofstad.NET' && s.head?.text !== 'Felles').flatMap((s) => s.groups.flatMap((g) => g.items));
+  const own = sections.filter((s) => !s.parts && s.head?.text !== 'Felles').flatMap((s) => s.groups.flatMap((g) => g.items));
   const primary = own.find((i) => i.primary);
   let slots;
   if (app) slots = sections.find((x) => x.head?.text === 'Felles').groups[0].items.slice(0, 3);
-  else if (onApp) slots = [flat[0], ...pickTabs(own.filter((i) => i !== primary), 2)];
-  else slots = pickTabs(own.filter((i) => i !== primary), 3);
+  else slots = [flat[0], ...pickTabs(own.filter((i) => i !== primary), 2)];
   const bottom = h('div', 'hn-bottom');
   const add = (s) => {
     const a = link(s.url, 'hn-bottom-a', s.logo ? logo(s.logo) : icon(s.ico || 'pil'), h('span', null, s.label));

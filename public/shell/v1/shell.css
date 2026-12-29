@@ -77,6 +77,9 @@
 .hn-me-i:hover { background: var(--surface-3); color: var(--ink); }
 .hn-me-i[aria-current="page"] { color: var(--ink); font-weight: 600; }
 .hn-me-i .hn-ico { width: 18px; height: 18px; stroke-width: 1.8; }
+/* Admin som egen knapp over kortet med deg, bare for Admin */
+.hn-me-admin { background: var(--hover); border-radius: 10px; color: var(--ink); }
+.hn-me-admin .hn-ico { color: var(--accent); }
 .hn-avatar { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; background: linear-gradient(135deg, var(--sky), #2E7FB8); color: #fff; font: 700 13px/1 var(--display); }
 .hn-me-t { min-width: 0; display: grid; gap: 4px; justify-items: start; }
 .hn-me-t b { font: 600 14px/1.1 var(--body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }

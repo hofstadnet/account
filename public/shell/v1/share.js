@@ -153,7 +153,16 @@ export async function paintNode(g, node, o, { fonts = '' } = {}) {
       g.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
       g.fillStyle = cs.color;
       g.textBaseline = 'middle';
-      g.fillText(c.textContent.replace(/\s+/g, ' '), tr.left - o.x, tr.top - o.y + tr.height / 2);
+      if (range.getClientRects().length <= 1) g.fillText(c.textContent.replace(/\s+/g, ' '), tr.left - o.x, tr.top - o.y + tr.height / 2);
+      else {
+        // Teksten går over flere linjer: hvert ord der nettleseren har lagt det, så linjene brytes som på skjermen
+        const t = c.textContent;
+        for (const m of t.matchAll(/\S+/g)) {
+          range.setStart(c, m.index); range.setEnd(c, m.index + m[0].length);
+          const r = range.getBoundingClientRect();
+          if (r.width) g.fillText(m[0], r.left - o.x, r.top - o.y + r.height / 2);
+        }
+      }
       g.restore();
     }
   }

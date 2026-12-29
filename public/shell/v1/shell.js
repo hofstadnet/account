@@ -21,6 +21,8 @@ export const PARTS = [
   { id: 'vaeret', name: 'Været', host: 'wx.hofstad.net' },
   { id: 'flylogg', name: 'Flylogg', host: 'flights.hofstad.net' },
   { id: 'status', name: 'Status', host: 'status.hofstad.net' },
+  // Kunnskap har ingen egen adresse og finnes bare på den samlede siden
+  { id: 'kunnskap', name: 'Kunnskap', host: null },
 ];
 export const APP = 'https://app.hofstad.net/';
 const HEALTH = { ok: 'Alt virker', degraded: 'Noe virker ikke som det skal', down: 'Nede' };
@@ -35,7 +37,8 @@ export function rootOf(moduleUrl) { return new URL('../../../', moduleUrl); }
 export function partHref(id, { app, root }) {
   const p = PARTS.find((x) => x.id === id);
   if (!p) return null;
-  return app ? new URL(`${id}/`, root).href : `https://${p.host}/`;
+  if (app) return new URL(`${id}/`, root).href;
+  return p.host ? `https://${p.host}/` : `${APP}${id}/`;
 }
 
 /** Hvilke deler som skal vises: de personen har (me.sites), og alltid den man står i. */

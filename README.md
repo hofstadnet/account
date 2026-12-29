@@ -1,6 +1,6 @@
 # account
 
-Konto for hofstad.net: hvem som har tilgang til Flylogg, Været og Status, på hvilket nivå, og tokenene til API og MCP.
+Konto for hofstad.net: hvem som har tilgang til Flylogg, Været, Status og Kunnskap, på hvilket nivå, og tokenene til API og MCP.
 Én Worker (`hofstadnet-account`) med egen D1, uten egen adresse. Sidene bruker den over service binding og viser den
 som `/konto/` hos seg selv.
 
@@ -38,7 +38,7 @@ flowchart LR
   Access i forespørselen, som Konto sjekker selv mot nøklene til teamet (`ACCESS_TEAM_DOMAIN`, `src/jwt.js`). Alle
   Workers i kontoen kan binde seg hit, så det er dette som hindrer at en annen Worker later som den er eieren
   ([beslutning 0002](docs/decisions/0002-konto-sjekker-jwt.md)). `access()` og `checkToken()` gir bare svar.
-- Konto er eneste kilde til tilgang for Flylogg, Været og Status. Ingen av dem har egne lister eller lager egne tokener
+- Konto er eneste kilde til tilgang for Flylogg, Været, Status og Kunnskap. Ingen av dem har egne lister eller lager egne tokener
   lenger. Unntaket er eieren, som alltid slipper inn, og Avansert på Status, som bare er for eieren.
 - Konto avgjør tilgangen: nivå (Basic, Premium, VIP, Admin), kryss per side, og unntak per person. Eieren
   (`OWNER_EMAIL`) er alltid Admin. Bare eieren gir Admin, endrer eller fjerner en annen Admin, og endrer innholdet i
@@ -55,7 +55,8 @@ flowchart LR
 | `checkToken(token, site, kind)` | `{ ok, allowed, id, email_hash, token, level, rights, deny, write }` (`email_hash`: SHA-256 av adressen, så siden finner sin egen bruker). `kind` er `api` eller `mcp` |
 | `handle(request, { email, site })` | Svaret på `/konto/…` og `/api/konto/…`. For `/api/konto/` må `request` ha JWT-en fra Access (`Cf-Access-Jwt-Assertion`), og e-posten der gjelder |
 
-`site` er `flylogg`, `vaeret` eller `status` (Avansert). `ok: false` betyr at Konto ikke kunne svare: siden skal da
+`site` er `flylogg`, `vaeret`, `status` (Avansert) eller `kunnskap` (kursene, bare på app.hofstad.net). Med bare krysset
+for Kunnskap ser en elev kursene og ikke resten. `ok: false` betyr at Konto ikke kunne svare: siden skal da
 behandle det som ukjent, ikke som nei, og bare slippe inn eieren.
 
 Rettighetene: `history:all`, `forecast:all`, `thermal`, `api`, `mcp`, `private`, `webcam`, og `station:<nummer>` for

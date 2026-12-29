@@ -25,7 +25,7 @@ test('nivået gir rettigheter, unntak legger til og tar bort', () => {
   assert.deepEqual(basic.sites, ['flylogg']);
   const admin = effective({ id: 'admin', rights: ['*'] }, []);
   assert.equal(admin.admin, true);
-  assert.deepEqual(admin.sites, ['flylogg', 'status', 'vaeret'].sort((a, b) => ['flylogg', 'vaeret', 'status'].indexOf(a) - ['flylogg', 'vaeret', 'status'].indexOf(b)));
+  assert.deepEqual(admin.sites, ['flylogg', 'vaeret', 'status', 'kunnskap']);
   assert.ok(admin.rights.includes('private'));
 });
 

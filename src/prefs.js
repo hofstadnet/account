@@ -5,6 +5,8 @@
 // sammen lista første gang en enhet logger inn og sender endringene videre (se README.md, «Innstillinger mellom enheter»).
 // Ingen posisjoner, adresser eller fritekst om andre: det er sidens ansvar å bare sende valg (id-er, navn på områder).
 
+import { SITES, personFor } from './access.js';
+
 export const KEY = /^[a-z][a-zA-Z0-9]{0,39}$/;
 export const MAX_BYTES = 4096;
 export const MAX_KEYS = 20;
@@ -34,4 +36,18 @@ export async function setPref(db, personId, site, key, value, now = Date.now()) 
   await db.prepare(`INSERT INTO prefs (person_id, site, k, v, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
     ON CONFLICT (person_id, site, k) DO UPDATE SET v = excluded.v, updated_at = excluded.updated_at`).bind(personId, site, key, text, now).run();
   return { at: now };
+}
+
+/**
+ * Innstillingene til eieren på siden: { ok, prefs: { nøkkel: { v, at } } }. Bare eieren (den første adressen i OWNER_EMAIL),
+ * fordi bare eieren får e-post fra sidene. Ukjent side gir { ok: false }. Metoden kaster aldri.
+ */
+export async function ownerPrefs(env, site) {
+  if (!SITES.includes(site)) return { ok: false, prefs: {} };
+  const email = String(env.OWNER_EMAIL || '').split(/[;,\n]/)[0].trim();
+  if (!email) return { ok: false, prefs: {} };
+  try {
+    const p = await personFor(env, email);
+    return { ok: true, prefs: p?.id ? await getPrefs(env.ACCOUNT_DB, p.id, site) : {} };
+  } catch (e) { console.log(JSON.stringify({ msg: 'eierens valg', ok: false, error: e?.name || 'Error' })); return { ok: false, prefs: {} }; }
 }

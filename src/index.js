@@ -5,6 +5,8 @@
 // - checkToken(token, site, kind): for API og MCP på sidene.
 // - handle(request, { email, site }): Konto-siden /konto/ og API-et /api/konto/ på sidene. Konto sjekker JWT-en fra
 //   Access i forespørselen selv (src/jwt.js) og stoler ikke på e-postadressen siden sender.
+// - ownerPrefs(site): innstillingene til eieren på siden, for jobber uten innlogget person (e-posten til eieren
+//   kvelden før i Været). Bare eieren, aldri andre personer (beslutning 0004).
 // Svarer ikke Konto, slipper sidene bare inn eieren (OWNER_EMAIL hos dem). Tilgang åpnes aldri for flere.
 // Logger har aldri adresser, tokener eller innhold fra forespørselen. Bare hva som skjedde og status.
 
@@ -12,6 +14,7 @@ import { WorkerEntrypoint } from 'cloudflare:workers';
 import { accessFor } from './access.js';
 import { checkToken, cleanTokens } from './tokens.js';
 import { handle } from './http.js';
+import { ownerPrefs } from './prefs.js';
 import { verifiedWho } from './jwt.js';
 import { backup } from './backup.js';
 import { report } from './status.js';
@@ -54,5 +57,8 @@ export class AccountApi extends WorkerEntrypoint {
   }
   async handle(request, who) {
     try { return await handle(request, this.env, await verifiedWho(request, this.env, who)); } catch (e) { fail('konto', e); return err500(); }
+  }
+  async ownerPrefs(site) {
+    return ownerPrefs(this.env, site);
   }
 }

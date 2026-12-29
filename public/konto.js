@@ -22,6 +22,8 @@ const RIGHTS = {
   mcp: 'MCP', private: 'Private stasjoner', webcam: 'Webkamera',
 };
 const LEVELS = ['basic', 'premium', 'vip', 'admin'];
+/** Rettighetene i lista over som personen ikke har (tom for Admin). */
+const missingRights = (me) => (me.admin ? [] : Object.keys(RIGHTS).filter((r) => !(me.rights || []).includes(r)));
 
 // Grunnstien: alt foran /konto/, så siden også virker under en sti på en samlet side senere
 const at = location.pathname.indexOf('/konto');
@@ -166,6 +168,8 @@ async function konto() {
       h('section', { class: 'card' }, h('h2', {}, 'Sidene dine'),
         h('ul', {}, ...Object.entries(SITES).filter(([id]) => me.sites.includes(id)).map(([, s]) => h('li', {}, h('a', { href: s.url }, s.name)))),
         me.rights.length ? h('p', { class: 'note' }, 'Med nivået ditt: ', me.rights.map((r) => RIGHTS[r] || r).join(', ')) : null,
+        // Det nivået ikke har, så en ny pilot skjønner hvorfor historikken stopper eller termikken mangler
+        missingRights(me).length ? h('p', { class: 'note' }, 'Ikke med i nivået: ', missingRights(me).map((r) => RIGHTS[r]).join(', ')) : null,
         h('p', { class: 'note' }, 'Tilgang og nivå gis av administratoren.')),
       visning()),
   ];

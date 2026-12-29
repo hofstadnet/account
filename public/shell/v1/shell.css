@@ -58,15 +58,15 @@
 .hn-cat-a:hover { background: var(--hover); }
 .hn-cat-a .hn-logo { width: 24px; height: 24px; border-radius: 7px; } .hn-cat-a .hn-logo .hn-ico { width: 15px; height: 15px; }
 .hn-cat:not(.hn-cat-cur) .hn-cat-a .hn-logo { opacity: .8; }
-.hn-cat-t { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--soft); cursor: pointer; padding: 0; }
-.hn-cat-t:hover { background: var(--hover); color: var(--ink); }
+.hn-nav .hn-cat-t { min-height: 0; min-width: 0; margin: 0; flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--soft); cursor: pointer; padding: 0; }
+.hn-nav .hn-cat-t:hover { background: var(--hover); color: var(--ink); }
 .hn-cat-t:focus-visible, .hn-cat-a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .hn-cat-car { width: 14px; height: 14px; transition: transform .15s; }
 .hn-cat-t[aria-expanded="true"] .hn-cat-car { transform: rotate(90deg); }
 .hn-cat-b { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; margin-left: 23px; padding-left: 8px; border-left: 1px solid var(--rule); }
 .hn-cat-b[hidden] { display: none; }
 .hn-cat-b .hn-side-a { padding-top: 7px; padding-bottom: 7px; }
-@media (max-width: 860px) { .hn-cat-t { width: 44px; height: 44px; } }
+@media (max-width: 860px) { .hn-nav .hn-cat-t { width: 44px; height: 44px; } }
 .hn-side-a.hn-cta { margin: 4px 0; font-weight: 600; background: var(--lime); color: var(--marine); }
 .hn-side-a.hn-cta:hover { filter: brightness(.96); }
 :root:not([data-theme="light"]) .hn-side-a.hn-cta { background: transparent; color: var(--lime); box-shadow: inset 0 0 0 1.5px rgb(200 242 56 / .45); }
@@ -78,9 +78,9 @@
 /* Temavalget og kortet med deg */
 .hn-me-wrap { flex: none; display: grid; gap: 10px; }
 .hn-themes { display: flex; padding: 3px; border-radius: 10px; background: var(--hover); }
-.hn-themes button { flex: 1; display: grid; place-items: center; height: 30px; border: 0; border-radius: 8px; background: none; color: var(--soft); cursor: pointer; padding: 0; }
-.hn-themes button:hover { color: var(--ink); }
-.hn-themes button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.hn-nav .hn-themes button { min-height: 0; min-width: 0; margin: 0; font: inherit; flex: 1; display: grid; place-items: center; height: 30px; border: 0; border-radius: 8px; background: none; color: var(--soft); cursor: pointer; padding: 0; }
+.hn-nav .hn-themes button:hover { color: var(--ink); }
+.hn-nav .hn-themes button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
 .hn-themes .hn-ico { width: 16px; height: 16px; stroke-width: 1.8; }
 .hn-me { display: flex; align-items: center; gap: 6px; padding: 8px 6px 8px 10px; border-radius: 12px; background: var(--hover); color: var(--ink); }
 .hn-me-who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; color: var(--ink); }
@@ -133,7 +133,7 @@ body.hn-has-side main, body.hn-has-side [data-hn-main], body.hn-has-side > foote
   .hn-sheet-g { font: 600 11px/1 var(--body); text-transform: uppercase; letter-spacing: .08em; color: var(--soft); padding: 10px 12px 6px; }
   .hn-sheet-s-part .hn-sheet-g { font-size: 10px; padding: 8px 12px 4px 44px; }
   .hn-bottom { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; height: calc(var(--hn-bottom-h) + env(safe-area-inset-bottom)); box-sizing: border-box; padding: 0 0 env(safe-area-inset-bottom); background: var(--side-bg); border-top: 1px solid var(--rule); backdrop-filter: blur(14px); }
-  .hn-bottom-a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; padding: 0; color: var(--soft); text-decoration: none; font: 500 11px/1.1 var(--body); background: none; border: 0; cursor: pointer; }
+  .hn-nav .hn-bottom-a { min-height: 0; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; padding: 0; color: var(--soft); text-decoration: none; font: 500 11px/1.1 var(--body); background: none; border: 0; cursor: pointer; }
   .hn-bottom-a > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hn-bottom-a > .hn-ico { width: 22px; height: 22px; stroke-width: 1.8; }
   .hn-bottom-a[aria-current="page"], .hn-bottom-a[aria-expanded="true"] { color: var(--ink); box-shadow: inset 0 3px 0 var(--accent); }

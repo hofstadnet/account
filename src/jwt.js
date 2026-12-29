@@ -75,14 +75,16 @@ export async function jwtEmail(req, env, { fetcher = fetch, now = Date.now() } =
  * Hvem forespørselen gjelder, sett fra Konto. who er det siden sendte ({ email, site }).
  * - /konto/… (bare filer): som før, uten e-post.
  * - /api/konto/…: e-posten fra JWT-en. Sender siden en annen adresse enn JWT-en har, gjelder ingen av dem.
- * - Bare lokalt (DEV_USER satt i .dev.vars, aldri i drift): siden kan sende e-posten uten JWT.
+ * - Bare lokalt (DEV_USER satt i .dev.vars, og forespørselen gjelder localhost): siden kan sende e-posten uten JWT.
  */
+const isLocal = (req) => ['localhost', '127.0.0.1'].includes(new URL(req.url).hostname);
+
 export async function verifiedWho(req, env, who, opts) {
   const site = who?.site;
   if (!new URL(req.url).pathname.startsWith('/api/konto/')) return { site };
   const email = await jwtEmail(req, env, opts);
   const claimed = typeof who?.email === 'string' ? who.email.trim().toLowerCase() : '';
   if (email) return claimed && claimed !== email ? { site } : { email, site };
-  if (env.DEV_USER && claimed) return { email: claimed, site };
+  if (env.DEV_USER && claimed && isLocal(req)) return { email: claimed, site };
   return { site };
 }

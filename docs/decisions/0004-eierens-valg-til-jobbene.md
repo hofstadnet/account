@@ -10,6 +10,7 @@ ingen innlogget person og dermed ingen JWT.
 
 ## Beslutning
 - Ny RPC-metode `ownerPrefs(site)` gir innstillingene til eieren (den første adressen i `OWNER_EMAIL`) på én side.
+  Bare Været kan få dem (`OWNER_PREF_SITES`), fordi bare Været sender e-posten. En ny side legges til der.
 - Bare eieren. Sidene sender e-post bare til eieren (bekreftet mottakeradresse i e-postrutingen til sonen), så ingen
   annen persons valg trengs uten innlogging. Metoden tar ingen adresse eller id, så den kan ikke brukes til å lese
   andre.

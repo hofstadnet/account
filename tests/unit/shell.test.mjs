@@ -50,12 +50,13 @@ test('toppfeltet viser bare delene personen har, og menypunktene renskes', async
   const items = cleanItems([
     { label: 'Turer', href: 'turer' }, { label: 'Logg', href: 'logg', primary: true }, { label: 'To', href: 'to', primary: true },
     { label: 'Ut', href: 'https://example.invalid/' }, { label: 'Ut2', href: '//example.invalid/' }, { label: 'JS', href: 'javascript:alert(1)' },
+    { label: 'JS2', href: 'java\nscript:alert(1)' }, { label: 'JS3', href: ' javascript:x' }, { label: 'Ut3', href: '/\\example.invalid' }, { label: 'Ut4', href: '\\\\example.invalid/x' },
     { label: '', href: 'tom' }, { label: 'Ikon', href: 'i', icon: 'status' }, { label: 'Feil ikon', href: 'f', icon: '<svg>' },
     ...Array.from({ length: 10 }, (_, i) => ({ label: `P${i}`, href: `p${i}` })),
   ]);
   assert.equal(items.length, 14, 'høyst 14 punkter');
   assert.deepEqual(items.filter((i) => i.primary).map((i) => i.label), ['Logg']);
-  assert.ok(!items.some((i) => /^(Ut|Ut2|JS)$/.test(i.label)));
+  assert.ok(!items.some((i) => /^(Ut\d?|JS\d?)$/.test(i.label)));
   assert.equal(items.find((i) => i.label === 'Ikon').ico, 'status');
   assert.equal(items.find((i) => i.label === 'Feil ikon').ico, null);
   // Grupper: tekst eller { label }, høyst 30 tegn, og punkter uten gruppe først

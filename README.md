@@ -6,7 +6,7 @@ som `/konto/` hos seg selv.
 
 Konto samler innstillingene og administrasjonen for alle delene på to sider, så ingen må lete i hver del:
 
-- **Innstillinger** (`/konto/`): kontoen og nivået, sidene du har, lys eller mørk visning, tokenene til API og MCP, og
+- **Innstillinger** (`/konto/`): kontoen og nivået (hva det har, og hva det ikke har), sidene du har, lys eller mørk visning, tokenene til API og MCP, og
   lenker til innstillingene som hører til én del (Flylogg: profil, synlighet, koblinger og eksport).
   `/konto/tokener` er en gammel adresse og viser Innstillinger ved tokenene.
 - **Admin** (`/konto/admin`, bare Admin): snarveier til administrasjonen i delene (bare for eieren, på delenes egne

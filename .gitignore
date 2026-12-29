@@ -28,5 +28,6 @@ __pycache__/
 .wrangler/
 worker-bundle/
 
-# Skriftene kopieres fra npm av scripts/vendor.mjs
+# Skriftene og GIF-koderen kopieres fra npm av scripts/vendor.mjs
 public/shell/v1/fonts/
+public/shell/v1/gifenc.js

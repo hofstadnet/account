@@ -1,4 +1,4 @@
-// Kopierer skriftene fra npm (@fontsource) til public/shell/v1/fonts/ og skriver fonts.css med en sjekksum i adressen,
+// Kopierer skriftene fra npm (@fontsource) og GIF-koderen (gifenc) til public/shell/v1/fonts/ og skriver fonts.css med en sjekksum i adressen,
 // så nettleseren henter ny fil når pakken oppdateres. Kjøres av «npm run build», lokalt og i CI. Filene er ikke i git.
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -25,3 +25,8 @@ for (const [family, pkg, prefix, weights] of fonts) {
 }
 writeFileSync(join(out, 'fonts.css'), css);
 console.log('Skriftene er kopiert til public/shell/v1/fonts/');
+
+// GIF-koderen til share.js (fellespakken), fra en låst npm-pakke. Lastes først når noen lager en GIF.
+const gif = join(dirname(require.resolve('gifenc/package.json')), 'dist', 'gifenc.esm.js');
+writeFileSync(new URL('../public/shell/v1/gifenc.js', import.meta.url), readFileSync(gif, 'utf8').replace(/\n\/\/# sourceMappingURL=.*$/m, '\n'));
+console.log('GIF-koderen er kopiert til public/shell/v1/gifenc.js');

@@ -59,7 +59,8 @@ export function cleanItems(items) {
   for (const it of Array.isArray(items) ? items : []) {
     if (out.length >= MAX_ITEMS) break;
     if (!it || typeof it.label !== 'string' || typeof it.href !== 'string' || !it.label.trim()) continue;
-    if (/^[a-z][a-z0-9+.-]*:|^\/\//i.test(it.href)) continue; // bare relative adresser
+    // Bare relative adresser: ingen skjema, ingen // eller \, og ingen mellomrom eller kontrolltegn (som URL fjerner)
+    if (/^[a-z][a-z0-9+.-]*:|^\/\/|[\\\u0000-\u0020\u007f]/i.test(it.href)) continue;
     const p = it.primary === true && !primary;
     if (p) primary = true;
     const g = typeof it.group === 'string' ? it.group : typeof it.group?.label === 'string' ? it.group.label : '';

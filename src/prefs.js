@@ -40,10 +40,11 @@ export async function setPref(db, personId, site, key, value, now = Date.now()) 
 
 /**
  * Innstillingene til eieren på siden: { ok, prefs: { nøkkel: { v, at } } }. Bare eieren (den første adressen i OWNER_EMAIL),
- * fordi bare eieren får e-post fra sidene. Ukjent side gir { ok: false }. Metoden kaster aldri.
+ * fordi bare eieren får e-post fra sidene. Bare sidene i OWNER_PREF_SITES (Været sender e-posten); andre gir { ok: false }. Metoden kaster aldri.
  */
+export const OWNER_PREF_SITES = ['vaeret'];
 export async function ownerPrefs(env, site) {
-  if (!SITES.includes(site)) return { ok: false, prefs: {} };
+  if (!OWNER_PREF_SITES.includes(site)) return { ok: false, prefs: {} };
   const email = String(env.OWNER_EMAIL || '').split(/[;,\n]/)[0].trim();
   if (!email) return { ok: false, prefs: {} };
   try {

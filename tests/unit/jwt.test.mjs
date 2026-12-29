@@ -57,5 +57,8 @@ test('Konto bruker adressen i JWT-en, ikke den siden sier', async () => {
   // Filene under /konto/ trenger ingen
   assert.deepEqual(await verifiedWho(req(null, '/konto/'), env, { site: 'vaeret' }, { fetcher, now: NOW }), { site: 'vaeret' });
   // Bare lokalt med DEV_USER kan siden sende adressen uten JWT
-  assert.deepEqual(await verifiedWho(req(null), { ...env, DEV_USER: 'eier@example.invalid' }, { email: 'eier@example.invalid', site: 'flylogg' }, { fetcher, now: NOW }), { email: 'eier@example.invalid', site: 'flylogg' });
+  const local = new Request('http://localhost:4341/api/konto/me');
+  assert.deepEqual(await verifiedWho(local, { ...env, DEV_USER: 'eier@example.invalid' }, { email: 'eier@example.invalid', site: 'flylogg' }, { fetcher, now: NOW }), { email: 'eier@example.invalid', site: 'flylogg' });
+  // DEV_USER gjelder aldri utenfor localhost, selv om den skulle være satt i drift
+  assert.deepEqual(await verifiedWho(req(null), { ...env, DEV_USER: 'eier@example.invalid' }, { email: 'eier@example.invalid', site: 'flylogg' }, { fetcher, now: NOW }), { site: 'flylogg' });
 });

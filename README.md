@@ -61,7 +61,7 @@ flowchart LR
 | `access(email, site)` | `{ ok, allowed, id, name, owner, level: { id, name }, admin, sites, rights, deny }` |
 | `checkToken(token, site, kind)` | `{ ok, allowed, id, email_hash, token, level, rights, deny, write }` (`email_hash`: SHA-256 av adressen, så siden finner sin egen bruker). `kind` er `api` eller `mcp` |
 | `handle(request, { email, site })` | Svaret på `/konto/…` og `/api/konto/…`. For `/api/konto/` må `request` ha JWT-en fra Access (`Cf-Access-Jwt-Assertion`), og e-posten der gjelder |
-| `ownerPrefs(site)` | `{ ok, prefs }`: innstillingene til eieren på siden, for jobber uten innlogget person. Bare eieren ([beslutning 0004](docs/decisions/0004-eierens-valg-til-jobbene.md)) |
+| `ownerPrefs(site)` | `{ ok, prefs }`: innstillingene til eieren på siden, for jobber uten innlogget person. Bare eieren, og bare for Været ([beslutning 0004](docs/decisions/0004-eierens-valg-til-jobbene.md)) |
 | `prefsWith(site, key)` | `{ ok, people: [{ id, prefs }] }`: innstillingene til dem som selv har lagret nøkkelen og har tilgang til siden, uten adresser eller navn ([beslutning 0005](docs/decisions/0005-valg-til-varslene.md)) |
 
 `site` er `flylogg`, `vaeret`, `status` (Avansert) eller `kunnskap` (kursene, bare på app.hofstad.net). Med bare krysset

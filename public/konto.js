@@ -134,8 +134,9 @@ const PART_SETTINGS = [
   { site: 'flylogg', path: '#/innstillinger', label: 'Innstillinger', text: 'Profil, synlighet for nye turer, koblinger og turene som tabell' },
 ];
 // Administrasjon i delene. Sidene finnes bare for eieren og bare på delenes egne adresser (beslutning 0002 i app).
+// ?egen: Flyloggs forside sender ellers videre til den samlede siden, som bare viser «Åpne der» (src/redirect.js i flights).
 const PART_ADMIN = [
-  { site: 'flylogg', path: '#/brukere', label: 'Brukere og klubber', text: 'Forespørsler om medlemskap, klubben til hver bruker og nye klubber' },
+  { site: 'flylogg', path: '?egen#/brukere', label: 'Brukere og klubber', text: 'Forespørsler om medlemskap, klubben til hver bruker og nye klubber' },
   { site: 'vaeret', path: 'stasjoner', label: 'Stasjoner og kilder', text: 'Stasjonene, kildene og oppsettet for hentingen' },
   // Drift for alle delene står ett sted. Det bare Flylogg og Været har (hver kilde, revisjonsloggen), lenkes fra kortet
   // til delen i Status › Avansert.

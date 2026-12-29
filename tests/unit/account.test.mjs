@@ -206,3 +206,21 @@ test('klubbturene i Flylogg er en egen rettighet som Admin får og VIP har som u
   assert.ok(DEFAULT_LEVELS.find((l) => l.id === 'vip').rights.includes('clubflights'));
   assert.ok(!DEFAULT_LEVELS.find((l) => l.id === 'premium').rights.includes('clubflights'));
 });
+
+test('ownerPrefs gir bare valgene til eieren, for jobber uten innlogget person', async () => {
+  const { ownerPrefs } = await import('../../src/prefs.js');
+  const e = env(), ola = 'ola@example.invalid';
+  await call(e, OWNER, '/api/konto/admin/people', { method: 'POST', body: { email: ola, name: 'Ola', sites: ['vaeret'] } });
+  await call(e, ola, '/api/konto/prefs/favorites', { method: 'PUT', body: { v: ['ola-1'] }, site: 'vaeret' });
+  await call(e, OWNER, '/api/konto/prefs/favorites', { method: 'PUT', body: { v: ['s1'] }, site: 'vaeret' });
+  await call(e, OWNER, '/api/konto/prefs/fitAlert', { method: 'PUT', body: { v: { on: true } }, site: 'vaeret' });
+  const r = await ownerPrefs(e, 'vaeret');
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.prefs.favorites.v, ['s1']);
+  assert.deepEqual(r.prefs.fitAlert.v, { on: true });
+  assert.deepEqual((await ownerPrefs(e, 'flylogg')).prefs, {});
+  assert.equal((await ownerPrefs(e, 'ukjent')).ok, false);
+  assert.equal((await ownerPrefs({ ...e, OWNER_EMAIL: '' }, 'vaeret')).ok, false);
+  // Feil i databasen gir ok: false, aldri et kast
+  assert.equal((await ownerPrefs({ ...e, ACCOUNT_DB: null }, 'vaeret')).ok, false);
+});

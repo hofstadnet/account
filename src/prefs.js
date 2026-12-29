@@ -5,7 +5,7 @@
 // sammen lista første gang en enhet logger inn og sender endringene videre (se README.md, «Innstillinger mellom enheter»).
 // Ingen posisjoner, adresser eller fritekst om andre: det er sidens ansvar å bare sende valg (id-er, navn på områder).
 
-import { SITES, personFor } from './access.js';
+import { SITES, personFor, effective, levelById, grantsFor, parseList } from './access.js';
 
 export const KEY = /^[a-z][a-zA-Z0-9]{0,39}$/;
 export const MAX_BYTES = 4096;
@@ -50,4 +50,26 @@ export async function ownerPrefs(env, site) {
     const p = await personFor(env, email);
     return { ok: true, prefs: p?.id ? await getPrefs(env.ACCOUNT_DB, p.id, site) : {} };
   } catch (e) { console.log(JSON.stringify({ msg: 'eierens valg', ok: false, error: e?.name || 'Error' })); return { ok: false, prefs: {} }; }
+}
+
+export const MAX_PEOPLE = 500;
+
+/**
+ * Innstillingene på siden til alle som har nøkkelen key der og fortsatt har tilgang til siden: { ok, people: [{ id,
+ * prefs }] }, for jobber uten innlogget person (varsler i nettleseren kvelden før i Været, beslutning 0005). Bare
+ * personer som selv har lagret nøkkelen, høyst MAX_PEOPLE. Gir ingen adresser, navn eller nivå. Kaster aldri.
+ */
+export async function prefsWith(env, site, key) {
+  if (!SITES.includes(site) || !KEY.test(String(key))) return { ok: false, people: [] };
+  try {
+    const db = env.ACCOUNT_DB;
+    const { results } = await db.prepare(`SELECT p.id, p.level, p.sites, p.origin FROM people p
+      WHERE p.id IN (SELECT person_id FROM prefs WHERE site = ?1 AND k = ?2) ORDER BY p.id LIMIT ?3`).bind(site, key, MAX_PEOPLE).all();
+    const people = [];
+    for (const p of results) {
+      const ok = p.origin === 'eier' || effective(await levelById(db, p.level), parseList(p.sites), await grantsFor(db, p.id)).sites.includes(site);
+      if (ok) people.push({ id: p.id, prefs: await getPrefs(db, p.id, site) });
+    }
+    return { ok: true, people };
+  } catch (e) { console.log(JSON.stringify({ msg: 'valg med nøkkel', ok: false, error: e?.name || 'Error' })); return { ok: false, people: [] }; }
 }

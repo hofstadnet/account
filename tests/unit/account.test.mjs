@@ -224,3 +224,31 @@ test('ownerPrefs gir bare valgene til eieren, for jobber uten innlogget person',
   // Feil i databasen gir ok: false, aldri et kast
   assert.equal((await ownerPrefs({ ...e, ACCOUNT_DB: null }, 'vaeret')).ok, false);
 });
+
+test('prefsWith gir valgene til dem som har lagret nøkkelen og fortsatt har tilgang til siden', async () => {
+  const { prefsWith } = await import('../../src/prefs.js');
+  const e = env();
+  const add = async (email, sites) => (await call(e, OWNER, '/api/konto/admin/people', { method: 'POST', body: { email, name: email.split('@')[0], sites } })).body.id;
+  const ola = await add('ola@example.invalid', ['vaeret']);
+  const kari = await add('kari@example.invalid', ['vaeret']);
+  await add('per@example.invalid', ['vaeret']);
+  const put = (who, key, v) => call(e, who, `/api/konto/prefs/${key}`, { method: 'PUT', body: { v }, site: 'vaeret' });
+  await put('ola@example.invalid', 'fitAlert', { on: true });
+  await put('ola@example.invalid', 'favorites', ['s1']);
+  await put('kari@example.invalid', 'fitAlert', { on: false });
+  await put('per@example.invalid', 'favorites', ['s2']);
+  await put(OWNER, 'fitAlert', { on: true });
+  let r = await prefsWith(e, 'vaeret', 'fitAlert');
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.people.map((p) => p.id).sort(), ['eier', ola, kari].sort(), 'bare de som har nøkkelen, ikke per');
+  const o = r.people.find((p) => p.id === ola);
+  assert.deepEqual(o.prefs.favorites.v, ['s1']);
+  assert.deepEqual(Object.keys(o).sort(), ['id', 'prefs'], 'ingen adresse, navn eller nivå');
+  // Uten tilgang til siden lenger: ikke med
+  e.ACCOUNT_DB.raw.prepare('UPDATE people SET sites = ? WHERE id = ?').run('["flylogg"]', kari);
+  r = await prefsWith(e, 'vaeret', 'fitAlert');
+  assert.ok(!r.people.some((p) => p.id === kari));
+  assert.equal((await prefsWith(e, 'ukjent', 'fitAlert')).ok, false);
+  assert.equal((await prefsWith(e, 'vaeret', '../x')).ok, false);
+  assert.equal((await prefsWith({ ...e, ACCOUNT_DB: null }, 'vaeret', 'fitAlert')).ok, false);
+});

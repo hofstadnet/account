@@ -191,12 +191,12 @@ function topbar(el, { part, app, root, appRoot, me, health, pending, last }) {
   el.replaceChildren(bar);
 }
 
-/** Menyen som data: seksjoner med valgfri overskrift, og grupper inni dem. Samme meny på den samlede siden og på
- *  de gamle adressene: Felles, delene (til adressene på app.hofstad.net) og menyen til delen man står i. */
-export function buildMenu({ part, app, root, appRoot, items, me, last }) {
+/** Menyen som data: Felles øverst, så delene som kategorier (logo, navn og sidene sine). Samme meny på den samlede
+ *  siden og på de gamle adressene. menus er menyene til de andre delene ({ id: punkter }), hentet under app. */
+export function buildMenu({ part, app, root, appRoot, items, me, last, menus = {}, folded = null }) {
   const onApp = app || !!appRoot;
   const home = homeOf(appRoot);
-  // På «I dag» og Søk (app) står delen man kom fra, med menyen sin, så man ikke mister plassen
+  // På «I dag» og Søk (app) står delen man kom fra som den aktive
   const cur = part || (app && last ? last.id : null);
   const sections = [];
   // Søk åpner søket over siden man står på (search.js), bare under app. Adressen sok er reserven når det ikke går.
@@ -204,20 +204,62 @@ export function buildMenu({ part, app, root, appRoot, items, me, last }) {
   const felles = [{ id: 'idag', label: 'I dag', url: home, ico: 'idag' }];
   if (onApp) felles.push({ id: 'sok', label: 'Søk', url: new URL('sok', appRoot).href, ico: 'sok', search: true });
   sections.push({ head: { text: 'Felles' }, groups: [{ name: null, items: felles }] });
-  // Delene (velgeren under merket på PC, øverst i Mer på mobil), alltid til adressene på den samlede siden. Innlogget
-  // bare de personen har tilgang til, og den man står i. Ingen egen «Alt samlet»: merket og «I dag» går til forsiden.
-  const shown = me ? visibleParts(me, cur) : PARTS;
-  sections.push({ head: { text: 'Deler' }, parts: true, groups: [{ name: null, items: shown.map((p) => ({ id: p.id, label: p.name, logo: p.id, url: partHref(p.id, { app: onApp, root: appRoot }), part: p.id === cur })) }] });
-  if (!app) {
-    // Delens meny ligger rett etter Felles, uten egen overskrift. Under app skjules delens eget søk, for Felles har søk.
-    const its = (onApp ? items.filter((i) => i.id !== 'sok') : items).map((i) => ({ ...i, url: new URL(i.href, root).href }));
-    sections.push({ head: null, under: part, groups: groupItems(its) });
-  } else if (last) {
-    const its = last.items.filter((i) => i.id !== 'sok').map((i) => ({ ...i, url: new URL(i.href, last.root).href }));
-    sections.push({ head: null, under: last.id, groups: groupItems(its) });
+  // Delene som kategorier. Innlogget bare de personen har, og den man står i. Delens sider går alltid til den samlede
+  // siden. Uten menyen til en del (gammel adresse, eller den svarte ikke) står bare navnet, som lenke til delen.
+  // Status sist: den er mest for Admin
+  const shown = (me ? visibleParts(me, cur) : PARTS).slice().sort((a, b) => (a.id === 'status') - (b.id === 'status'));
+  for (const p of shown) {
+    const url = partHref(p.id, { app: onApp, root: appRoot });
+    let its = [];
+    if (p.id === part && !app) its = items.map((i) => ({ ...i, url: new URL(i.href, root).href }));
+    else if (app && last && p.id === last.id) its = last.items.map((i) => ({ ...i, url: new URL(i.href, last.root).href }));
+    else if (onApp && Array.isArray(menus[p.id])) its = menus[p.id].map((i) => ({ ...i, url: new URL(i.href, url).href }));
+    // Under app har Felles søket, så delens eget søk vises ikke
+    if (onApp) its = its.filter((i) => i.id !== 'sok');
+    const open = its.length > 0 && !isFolded(p.id, cur, folded);
+    sections.push({ cat: p.id, head: { text: p.name, logo: p.id, url }, current: p.id === cur, open, groups: [{ name: null, items: its }] });
   }
   // Innstillinger og Admin ligger nederst ved knappen med navnet og nivået (meCard), ikke som egne punkter her
   return sections;
+}
+
+// Hvilke kategorier som er foldet sammen, huskes i nettleseren (localStorage hn.meny.lukket: { id: true/false }).
+// Status er foldet fra start når man ikke står i den, siden den mest er for Admin.
+const FOLD_KEY = 'hn.meny.lukket';
+export function readFolded(store = globalThis.localStorage) {
+  try { const v = JSON.parse(store?.getItem(FOLD_KEY)); return v && typeof v === 'object' ? v : {}; } catch { return {}; }
+}
+function saveFolded(id, shut, store = globalThis.localStorage) {
+  try { const v = readFolded(store); v[id] = shut; store?.setItem(FOLD_KEY, JSON.stringify(v)); } catch { /* lagring av */ }
+}
+export function isFolded(id, cur, folded) {
+  const v = folded || {};
+  if (typeof v[id] === 'boolean') return v[id];
+  return id === 'status' && cur !== 'status';
+}
+
+// Menyene til de andre delene under app (sessionStorage hn.menyer, bare punktene), så alle kategoriene har sidene
+// sine uten å vente. Hentes på nytt ved hver side, og menyen tegnes på nytt bare når noe er endret.
+const MENUS_KEY = 'hn.menyer';
+export function cachedMenus(store = globalThis.sessionStorage) {
+  try {
+    const v = JSON.parse(store?.getItem(MENUS_KEY));
+    const out = {};
+    for (const p of PARTS) if (Array.isArray(v?.[p.id])) out[p.id] = cleanItems(v[p.id]);
+    return out;
+  } catch { return {}; }
+}
+async function fetchMenus(appRoot, ids) {
+  const one = async (id) => {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 5000);
+    try {
+      const r = await fetch(new URL(`${id}/api/produkt/v1/meny`, appRoot), { credentials: 'same-origin', redirect: 'manual', signal: ctl.signal, headers: { Accept: 'application/json' } });
+      const b = r.ok ? await r.json() : null;
+      return Array.isArray(b?.items) ? [id, cleanItems(b.items)] : null;
+    } catch { return null; } finally { clearTimeout(t); }
+  };
+  const got = (await Promise.all(ids.map(one))).filter(Boolean);
+  return Object.fromEntries(got);
 }
 
 /** Punktene i bunnmenyen: de med tab først (høyst n), fylt opp med de første, i menyens rekkefølge. */
@@ -369,48 +411,47 @@ function healthDot(health) {
   return dot;
 }
 
-/** Bryteren med delene: én flate med et felt per del (logo og navn), den man står i markert. Tåler flere deler
- * (feltene brytes til ny linje). */
-function partSwitch(items) {
-  const row = h('div', 'hn-parts');
-  row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Deler');
-  for (const i of items) {
-    const a = link(i.url, 'hn-part', logo(i.logo), h('span', null, i.label));
-    a.dataset.part = '';
-    if (i.part) a.setAttribute('aria-current', 'true');
-    row.append(a);
+/** Kategoriene: navnet med logo (lenke til delen), en knapp som folder sammen, og sidene. Foldingen huskes og gjelder
+ * både sidemenyen og Mer. */
+function renderCats(sections, cls, skip = new Set()) {
+  const out = [];
+  for (const s of sections) {
+    if (!s.cat) continue;
+    const sec = h('div', `${cls}-s hn-cat${s.current ? ' hn-cat-cur' : ''}`);
+    sec.dataset.cat = s.cat;
+    const hd = h('div', 'hn-cat-h');
+    const name = link(s.head.url, 'hn-cat-a', logo(s.head.logo), h('span', 'hn-l', s.head.text));
+    name.dataset.part = '';
+    if (s.current) name.setAttribute('aria-current', 'true');
+    hd.append(name);
+    const its = s.groups[0].items.filter((i) => !skip.has(i.url));
+    const body = h('div', 'hn-cat-b');
+    for (const i of its) body.append(navLink(i, `${cls}-a`));
+    if (its.length) {
+      const id = `hn-cat-${cls}-${s.cat}`;
+      body.id = id;
+      const b = h('button', 'hn-cat-t'); b.type = 'button';
+      b.setAttribute('aria-controls', id);
+      const set = (open) => { body.hidden = !open; b.setAttribute('aria-expanded', String(open)); b.setAttribute('aria-label', `${open ? 'Skjul' : 'Vis'} sidene i ${s.head.text}`); b.title = open ? 'Skjul' : 'Vis'; };
+      set(s.open);
+      b.append(icon('pil', { cls: 'hn-cat-car' }));
+      b.addEventListener('click', () => {
+        const open = body.hidden;
+        saveFolded(s.cat, !open);
+        // Samme kategori i sidemenyen og i Mer følger med
+        document.querySelectorAll(`.hn-cat[data-cat="${s.cat}"] .hn-cat-t`).forEach((x) => {
+          const bd = document.getElementById(x.getAttribute('aria-controls'));
+          if (bd) bd.hidden = !open;
+          x.setAttribute('aria-expanded', String(open)); x.setAttribute('aria-label', `${open ? 'Skjul' : 'Vis'} sidene i ${s.head.text}`); x.title = open ? 'Skjul' : 'Vis';
+        });
+      });
+      hd.append(b);
+    }
+    sec.append(hd);
+    if (its.length) sec.append(body);
+    out.push(sec);
   }
-  return row;
-}
-
-/** Velgeren under merket: delen man står i (logo og navn), og et trykk viser alle delene personen har. Uten valgt del
- * (forsiden på app) står «Velg del». Lukkes ved klikk utenfor og med Escape. */
-let pickListening = false;
-export function partPicker(items) {
-  const dd = h('details', 'hn-pick');
-  const sum = h('summary', 'hn-pick-s');
-  const cur = items.find((i) => i.part);
-  sum.append(cur ? logo(cur.logo) : icon('mer'), h('span', 'hn-l', cur ? cur.label : 'Velg del'), icon('pil', { cls: 'hn-pick-car' }));
-  sum.setAttribute('aria-label', cur ? `Del: ${cur.label}. Bytt del` : 'Velg del');
-  const list = h('div', 'hn-pick-list');
-  for (const i of items) {
-    const a = link(i.url, 'hn-pick-a', logo(i.logo), h('span', 'hn-l', i.label));
-    a.dataset.part = '';
-    if (i.part) a.setAttribute('aria-current', 'true');
-    list.append(a);
-  }
-  dd.append(sum, list);
-  if (!pickListening) {
-    pickListening = true;
-    const shut = (e) => document.querySelectorAll('details.hn-pick[open]').forEach((d) => {
-      if (e.type === 'click' && d.contains(e.target)) return;
-      d.open = false;
-      if (e.type === 'keydown') d.querySelector('summary')?.focus();
-    });
-    document.addEventListener('click', shut);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') shut(e); });
-  }
-  return dd;
+  return out;
 }
 
 function nav(el, opts) {
@@ -424,18 +465,14 @@ function nav(el, opts) {
   const head = h('div', 'hn-side-top');
   head.append(brand, healthDot(opts.health));
   side.append(head);
-  // Delene som én bryter i den faste bunnen, rett over temavalget (logo og navn, den man står i markert).
-  // Menyen til delen man står i, kommer etter Felles.
-  const partSec = sections.find((x) => x.parts);
-  const parts = () => (partSec ? partSwitch(partSec.groups[0].items) : null);
+  // Felles øverst, så delene som kategorier med sidene sine
+  const fel = sections.filter((x) => !x.cat);
   const list = h('div', 'hn-side-list');
-  list.append(...renderSections(sections.filter((x) => !x.parts), 'hn-side'));
-  // Velgeren rett under merket når personen har mer enn én del
-  if (partSec && partSec.groups[0].items.length > 1) side.append(partPicker(partSec.groups[0].items));
+  list.append(...renderSections(fel, 'hn-side'), ...renderCats(sections, 'hn-side'));
   side.append(list, meCard(me, root, null, pending));
   // Bunnmenyen på mobil: tre faste plasser og pluss i midten, resten under Mer i de samme gruppene
   const flat = sections.flatMap((s) => s.groups.flatMap((g) => g.items));
-  const own = sections.filter((s) => !s.parts && s.head?.text !== 'Felles').flatMap((s) => s.groups.flatMap((g) => g.items));
+  const own = sections.filter((s) => s.cat && s.current).flatMap((s) => s.groups.flatMap((g) => g.items));
   const primary = own.find((i) => i.primary);
   let slots;
   if (app) slots = sections.find((x) => x.head?.text === 'Felles').groups[0].items.slice(0, 3);
@@ -456,10 +493,8 @@ function nav(el, opts) {
   slots.slice(2).forEach(add);
   const skip = new Set([...slots.map((s) => s.url), primary?.url].filter(Boolean));
   const sheet = h('div', 'hn-sheet'); sheet.hidden = true; sheet.id = 'hn-sheet';
-  // Mer: punktene, så delene, temavalget og knappen med deg nederst som i sidemenyen
-  sheet.append(...renderSections(sections.filter((x) => !x.parts), 'hn-sheet', skip));
-  // Mer på mobil: delene øverst, så punktene, temavalget og deg nederst
-  if (partSec && partSec.groups[0].items.length > 1) { const ps = parts(); ps.classList.add('hn-parts-top'); sheet.prepend(ps); }
+  // Mer: Felles og kategoriene som i sidemenyen (uten det som står i bunnmenyen), så temavalget og deg nederst
+  sheet.append(...renderSections(fel, 'hn-sheet', skip), ...renderCats(sections, 'hn-sheet', skip));
   if (me || pending) sheet.append(meCard(me, root, null, pending));
   const m = h('button', 'hn-bottom-a'); m.type = 'button'; m.setAttribute('aria-expanded', 'false'); m.setAttribute('aria-controls', 'hn-sheet');
   m.append(icon('mer'), h('span', null, 'Mer'));
@@ -551,7 +586,7 @@ export async function mountShell(opts = {}) {
   // Under app: delen huskes når man står i den, og vises på «I dag» og Søk
   if (appRoot && part && items.length) rememberPart(part, root, items);
   const last = app ? lastPart(appRoot) : null;
-  const base = { part, app, root, appRoot, items, health, last };
+  const base = { part, app, root, appRoot, items, health, last, menus: appRoot ? cachedMenus() : {}, folded: readFolded() };
   // Først uten Konto, så siden har toppfelt med en gang. Så på nytt når svaret kommer.
   // Uten innlogging bare toppfeltet (merket, delene, tema og Logg inn). Sidemenyen og bunnmenyen kommer når
   // delen gir menypunkter og Konto kjenner personen. Har delen punkter, tegnes menyen med en gang, så innloggede
@@ -586,6 +621,17 @@ export async function mountShell(opts = {}) {
     if (top && (me || hint)) topbar(top, { ...base, me });
     // side: true gir sidemenyen også uten egne punkter (Konto-siden, der Innstillinger og Admin ligger i knappen nederst)
     side(me ? wantsSide(me) : !app && items.length > 0, me);
+  }
+  // Under app: menyene til de andre delene personen har, så kategoriene får sidene sine. Tegnes på nytt bare ved endring.
+  if (appRoot && me && wantsSide(me)) {
+    const ids = visibleParts(me, part).map((p) => p.id).filter((id) => id !== part);
+    const got = await fetchMenus(appRoot, ids);
+    const next = { ...base.menus, ...got };
+    if (JSON.stringify(next) !== JSON.stringify(base.menus)) {
+      base.menus = next;
+      try { sessionStorage.setItem(MENUS_KEY, JSON.stringify(next)); } catch { /* lagring av */ }
+      side(true, me);
+    }
   }
   // Søket i Felles: bare under app, og bare innlogget. Forsiden på app åpner det med ?q= (reserven sok?q= sender dit).
   searchCtx = appRoot && me ? { appRoot: appRoot.href, parts: searchParts(me) } : null;

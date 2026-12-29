@@ -95,13 +95,12 @@ test('under app: søk ett sted, delene som egne linjer og delens meny uten søk'
   assert.deepEqual(felles.map((i) => i.id), ['idag', 'sok']);
   assert.equal(felles[1].search, true, 'Søk åpner søket over siden');
   assert.equal(felles[1].url, 'https://app.example.invalid/sok');
-  assert.ok(!home.some((x) => x.under), 'ingen delmeny på forsiden');
+  assert.ok(home.filter((x) => x.cat).every((x) => x.groups[0].items.length === 0 && !x.current), 'uten menyene: bare navnene på forsiden');
   const items = cleanItems([{ id: 'sok', label: 'Søk', href: '#/sok' }, { id: 'turer', label: 'Turer', href: '#/turer' }]);
   const part = buildMenu({ part: 'flylogg', root: new URL('flylogg/', appRoot), appRoot, items, me: { sites: [] } });
-  const deler = part.find((x) => x.parts).groups[0].items;
-  assert.deepEqual(deler.filter((i) => i.part).map((i) => i.id), ['flylogg']);
-  assert.ok(deler.every((i) => typeof i.part === 'boolean'), 'delene har part, så aktiv-markeringen ikke byttes ut');
-  assert.deepEqual(part.find((x) => x.under).groups.flatMap((g) => g.items.map((i) => i.id)), ['turer']);
+  assert.deepEqual(part.filter((x) => x.current).map((x) => x.cat), ['flylogg']);
+  assert.deepEqual(part.filter((x) => x.cat).map((x) => x.cat), ['flylogg'], 'innlogget bare delene personen har, og den man står i');
+  assert.deepEqual(part.find((x) => x.cat === 'flylogg').groups[0].items.map((i) => i.id), ['turer'], 'delens eget søk vises ikke under app');
   // Ingen lenke til bloggen, og ingen tom Hofstad.NET-gruppe under app
   assert.ok(!part.some((x) => x.head?.text === 'Hofstad.NET'));
   // Innstillinger og Admin ligger nederst ved knappen med navnet, ikke som punkter i menyen
@@ -122,15 +121,16 @@ test('på en gammel adresse peker menyen til den samlede siden, uten «Alt samle
   const own = buildMenu({ part: 'status', root: new URL('https://status.example.invalid/'), items, me: { sites: ['status', 'vaeret'] } });
   const felles = own.find((x) => x.head?.text === 'Felles').groups[0].items;
   assert.deepEqual(felles.map((i) => [i.id, i.url]), [['idag', 'https://app.hofstad.net/']], 'I dag til forsiden, søket er delens eget');
-  const deler = own.find((x) => x.parts).groups[0].items;
-  assert.ok(deler.every((i) => i.url.startsWith('https://app.hofstad.net/')), 'alle delene til app.hofstad.net');
-  assert.deepEqual(deler.map((i) => i.id), ['vaeret', 'status'], 'innlogget bare delene personen har');
-  assert.deepEqual(deler.filter((i) => i.part).map((i) => i.id), ['status']);
+  const cats = own.filter((x) => x.cat);
+  assert.ok(cats.every((x) => x.head.url.startsWith('https://app.hofstad.net/')), 'alle delene til app.hofstad.net');
+  assert.deepEqual(cats.map((x) => x.cat), ['vaeret', 'status'], 'innlogget bare delene personen har');
+  assert.deepEqual(cats.filter((x) => x.current).map((x) => x.cat), ['status']);
+  assert.equal(cats.find((x) => x.cat === 'status').open, true, 'Status er åpen når man står i den');
   const all = own.flatMap((x) => x.groups.flatMap((g) => g.items));
   assert.ok(!all.some((i) => i.label === 'Alt samlet' || i.id === 'app'));
   assert.ok(!own.some((x) => x.head?.text === 'Hofstad.NET'));
   // Delens egne punkter blir på delens adresse, med eget søk
-  assert.deepEqual(own.find((x) => x.under === 'status').groups.flatMap((g) => g.items.map((i) => i.url)), ['https://status.example.invalid/sok', 'https://status.example.invalid/']);
+  assert.deepEqual(own.find((x) => x.cat === 'status').groups.flatMap((g) => g.items.map((i) => i.url)), ['https://status.example.invalid/sok', 'https://status.example.invalid/']);
 });
 
 test('under app: «I dag» viser menyen til delen man kom fra', async () => {
@@ -143,8 +143,8 @@ test('under app: «I dag» viser menyen til delen man kom fra', async () => {
   const last = lastPart(appRoot, ss);
   assert.equal(last.id, 'flylogg');
   const home = buildMenu({ app: true, root: appRoot, appRoot, items: [], me: null, last });
-  assert.deepEqual(home.find((x) => x.parts).groups[0].items.filter((i) => i.part).map((i) => i.id), ['flylogg']);
-  const under = home.find((x) => x.under === 'flylogg');
+  assert.deepEqual(home.filter((x) => x.current).map((x) => x.cat), ['flylogg']);
+  const under = home.find((x) => x.cat === 'flylogg');
   assert.deepEqual(under.groups.flatMap((g) => g.items.map((i) => i.url)), ['https://app.example.invalid/flylogg/#/turer']);
   assert.deepEqual(under.groups.flatMap((g) => g.items.map((i) => i.ico)), ['sok'], 'samme ikon som inne i delen');
   // Annet opphav eller ukjent del godtas ikke
@@ -292,9 +292,29 @@ test('Admin › I delene lenker til Flyloggs egen adresse med ?egen, så forside
   for (const l of flylogg) assert.match(l, /path: '\?egen#\//);
 });
 
-test('velgeren står under merket, og delene står ikke lenger nederst', () => {
+test('under app: delene er kategorier med sidene sine, og foldingen huskes', async () => {
+  const { buildMenu, cleanItems, isFolded, cachedMenus } = await import('../../public/shell/v1/shell.js');
+  const appRoot = new URL('https://app.example.invalid/');
+  const items = cleanItems([{ id: 'turer', label: 'Turer', href: '#/turer' }]);
+  const menus = { vaeret: cleanItems([{ id: 'kart', label: 'Kart', href: '#/kart' }, { id: 'sok', label: 'Søk', href: 'sok' }]),
+    status: cleanItems([{ id: 'oversikt', label: 'Oversikt', href: '#/' }]) };
+  const me = { sites: ['vaeret', 'flylogg', 'status', 'kunnskap'] };
+  const m = buildMenu({ part: 'flylogg', root: new URL('flylogg/', appRoot), appRoot, items, me, menus });
+  assert.deepEqual(m.filter((x) => x.cat).map((x) => x.cat), ['vaeret', 'flylogg', 'kunnskap', 'status'], 'Status sist');
+  const vaeret = m.find((x) => x.cat === 'vaeret');
+  assert.deepEqual(vaeret.groups[0].items.map((i) => i.url), ['https://app.example.invalid/vaeret/#/kart'], 'adressene under delen, uten delens søk');
+  assert.equal(vaeret.open, true);
+  assert.equal(m.find((x) => x.cat === 'status').open, false, 'Status er foldet fra start');
+  assert.equal(m.find((x) => x.cat === 'kunnskap').open, false, 'uten meny: bare navnet');
+  const m2 = buildMenu({ part: 'flylogg', root: new URL('flylogg/', appRoot), appRoot, items, me, menus, folded: { vaeret: true, status: false } });
+  assert.equal(m2.find((x) => x.cat === 'vaeret').open, false);
+  assert.equal(m2.find((x) => x.cat === 'status').open, true);
+  assert.equal(isFolded('status', 'status', {}), false);
+  // Lagrede menyer: bare kjente deler og punkter som ser ut som menyen
+  const store = new Map([['hn.menyer', JSON.stringify({ vaeret: [{ label: 'Kart', href: '#/kart' }, { label: 'Ut', href: 'https://x.invalid/' }], ukjent: [] })]]);
+  const got = cachedMenus({ getItem: (k) => store.get(k) ?? null });
+  assert.deepEqual(Object.keys(got), ['vaeret']);
+  assert.deepEqual(got.vaeret.map((i) => i.label), ['Kart']);
   const src = readFileSync(new URL('../../public/shell/v1/shell.js', import.meta.url), 'utf8');
-  assert.match(src, /side\.append\(partPicker\(partSec\.groups\[0\]\.items\)\)/);
-  assert.match(src, /side\.append\(list, meCard\(me, root, null, pending\)\)/);
-  assert.match(src, /sheet\.prepend\(ps\)/, 'delene øverst i Mer');
+  assert.doesNotMatch(src, /partPicker|partSwitch/, 'ingen velger eller bryter lenger');
 });

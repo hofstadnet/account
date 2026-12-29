@@ -10,7 +10,7 @@ Konto samler innstillingene og administrasjonen for alle delene på to sider, s�
   lenker til innstillingene som hører til én del (Flylogg: profil, synlighet, koblinger og eksport).
   `/konto/tokener` er en gammel adresse og viser Innstillinger ved tokenene.
 - **Admin** (`/konto/admin`, bare Admin): snarveier til administrasjonen i delene (bare for eieren, på delenes egne
-  adresser), gi tilgang, brukerne med nivå, sider og unntak, og nivåene. Driften har én snarvei, Status › Avansert, som
+  adresser, Flylogg med `?egen` så forsiden ikke sender videre til den samlede siden), gi tilgang, brukerne med nivå, sider og unntak, og nivåene. Driften har én snarvei, Status › Avansert, som
   lenker videre til det bare Flylogg og Været har.
 
 Den felles menyen har ingen egne punkter for Innstillinger og Admin: knappen nederst med navnet og nivået åpner

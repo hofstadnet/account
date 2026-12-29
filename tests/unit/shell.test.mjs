@@ -259,3 +259,11 @@ test('Tokener fra den samlede siden går til /konto/tokener på delens egen adre
   assert.ok(src.includes('${own}/konto/tokener'));
   assert.ok(!src.includes('/konto/#tokener'));
 });
+
+test('Admin › I delene lenker til Flyloggs egen adresse med ?egen, så forsiden ikke sender tilbake til den samlede siden', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../../public/konto.js', import.meta.url), 'utf8');
+  const admin = src.slice(src.indexOf('const PART_ADMIN'), src.indexOf('];', src.indexOf('const PART_ADMIN')));
+  const flylogg = admin.split('\n').filter((l) => l.includes("site: 'flylogg'"));
+  assert.ok(flylogg.length > 0);
+  for (const l of flylogg) assert.match(l, /path: '\?egen#\//);
+});

@@ -65,7 +65,9 @@ test('toppfeltet viser bare delene personen har, og menypunktene renskes', async
   assert.deepEqual(groupItems(g).map((x) => [x.name, x.items.map((i) => i.label).join('')]), [[null, 'B'], ['Meg', 'AE'], ['Fellesskap', 'C'], ['x'.repeat(30), 'D']]);
   const root = new URL('https://app.example.invalid/');
   assert.equal(partHref('vaeret', { app: true, root }), 'https://app.example.invalid/vaeret/');
-  assert.equal(partHref('status', { app: false, root }), 'https://status.hofstad.net/');
+  // Fra en gammel adresse går delene til den samlede siden, ikke til delens egen vert
+  assert.equal(partHref('status', { app: false, root }), 'https://app.hofstad.net/status/');
+  assert.equal(partHref('flylogg', { app: false, root }), 'https://app.hofstad.net/flylogg/');
   assert.equal(partHref('ukjent', { app: true, root }), null);
 });
 
@@ -102,11 +104,28 @@ test('under app: søk ett sted, delene som egne linjer og delens meny uten søk'
   assert.deepEqual(part.find((x) => x.under).groups.flatMap((g) => g.items.map((i) => i.id)), ['turer']);
   // Ingen lenke til bloggen, og ingen tom Hofstad.NET-gruppe under app
   assert.ok(!part.some((x) => x.head?.text === 'Hofstad.NET'));
-  // Innstillinger og Admin ligger i knappen med navnet nederst, ikke som punkter i Hofstad.NET
+  // Innstillinger og Admin ligger nederst ved knappen med navnet, ikke som punkter i menyen
   const own = buildMenu({ part: 'vaeret', root: new URL('https://wx.example.invalid/'), items, me: { sites: ['vaeret'], admin: true } });
-  assert.ok(!own.at(-1).groups[0].items.some((i) => ['konto', 'admin'].includes(i.id)));
+  assert.ok(!own.flatMap((x) => x.groups.flatMap((g) => g.items)).some((i) => ['konto', 'admin'].includes(i.id)));
   const src = readFileSync(new URL('../../public/shell/v1/shell.js', import.meta.url), 'utf8');
-  assert.match(src, /if \(me\.admin\) menu\.append\(item\(new URL\('konto\/admin', root\)/, 'Admin bare for Admin');
+  assert.match(src, /const admin = me\.admin \? item\(new URL\('konto\/admin', root\)/, 'Admin bare for Admin');
+  assert.doesNotMatch(src, /menu\.append\(item\(new URL\('konto\/admin'/, 'Admin står ikke bare inne i knappen med navnet');
+});
+
+test('på en gammel adresse peker menyen til den samlede siden, uten «Alt samlet»', async () => {
+  const { buildMenu, cleanItems } = await import('../../public/shell/v1/shell.js');
+  const items = cleanItems([{ id: 'sok', label: 'Søk', href: 'sok' }, { id: 'oversikt', label: 'Oversikt', href: './' }]);
+  const own = buildMenu({ part: 'status', root: new URL('https://status.example.invalid/'), items, me: { sites: ['status', 'vaeret'] } });
+  const felles = own.find((x) => x.head?.text === 'Felles').groups[0].items;
+  assert.deepEqual(felles.map((i) => [i.id, i.url]), [['idag', 'https://app.hofstad.net/']], 'I dag til forsiden, søket er delens eget');
+  const deler = own.find((x) => x.parts).groups[0].items;
+  assert.ok(deler.every((i) => i.url.startsWith('https://app.hofstad.net/')), 'alle delene til app.hofstad.net');
+  assert.deepEqual(deler.filter((i) => i.part).map((i) => i.id), ['status']);
+  const all = own.flatMap((x) => x.groups.flatMap((g) => g.items));
+  assert.ok(!all.some((i) => i.label === 'Alt samlet' || i.id === 'app'));
+  assert.ok(!own.some((x) => x.head?.text === 'Hofstad.NET'));
+  // Delens egne punkter blir på delens adresse, med eget søk
+  assert.deepEqual(own.find((x) => x.under === 'status').groups.flatMap((g) => g.items.map((i) => i.url)), ['https://status.example.invalid/sok', 'https://status.example.invalid/']);
 });
 
 test('under app: «I dag» viser menyen til delen man kom fra', async () => {

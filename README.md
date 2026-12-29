@@ -13,8 +13,11 @@ Konto samler innstillingene og administrasjonen for alle delene på to sider, s�
   adresser, Flylogg med `?egen` så forsiden ikke sender videre til den samlede siden), gi tilgang, brukerne med nivå, sider og unntak, og nivåene. Driften har én snarvei, Status › Avansert, som
   lenker videre til det bare Flylogg og Været har.
 
-Den felles menyen har ingen egne punkter for Innstillinger og Admin: knappen nederst med navnet og nivået åpner
-Innstillinger, Admin (bare for Admin) og Logg ut, i sidemenyen på PC og nederst i Mer på mobil. Delens egne punkter kommer når delen gir dem (`api/produkt/v1/meny`), men bare på delens egen adresse: under
+Den felles menyen har ingen egne punkter for Innstillinger og Admin: nederst står Admin som egen knapp (bare for Admin),
+og knappen med navnet og nivået åpner Innstillinger og Logg ut, i sidemenyen på PC og nederst i Mer på mobil. Menyen er
+den samme på app.hofstad.net og på de gamle adressene (status.hofstad.net, flights.hofstad.net, wx.hofstad.net):
+merket og «I dag» går til forsiden på app.hofstad.net, og bryteren med delene går alltid til delene der. Det finnes
+ingen egen lenke «Alt samlet». Delens egne punkter kommer når delen gir dem (`api/produkt/v1/meny`), men bare på delens egen adresse: under
 app.hofstad.net hører Konto til alle delene, så ingen del er valgt og menyen har bare de felles punktene
 (`shellPart` i `public/konto.js`). Siden har ingen egen fanerad.
 Uten innlogging viser den en knapp for å logge inn, og uten tilgang en vei til å bytte konto. Admin har unntak per

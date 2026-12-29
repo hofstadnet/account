@@ -15,7 +15,7 @@ export const LEVEL_IDS = ['basic', 'premium', 'vip', 'admin'];
 export const DEFAULT_LEVELS = [
   { id: 'basic', name: 'Basic', sort: 1, rights: [] },
   { id: 'premium', name: 'Premium', sort: 2, rights: ['history:all', 'forecast:all', 'thermal', 'api', 'mcp'] },
-  { id: 'vip', name: 'VIP', sort: 3, rights: ['history:all', 'forecast:all', 'thermal', 'api', 'mcp', 'private', 'webcam'] },
+  { id: 'vip', name: 'VIP', sort: 3, rights: ['history:all', 'forecast:all', 'thermal', 'api', 'mcp', 'private', 'webcam', 'clubflights'] },
   { id: 'admin', name: 'Admin', sort: 4, rights: ['*'] },
 ];
 

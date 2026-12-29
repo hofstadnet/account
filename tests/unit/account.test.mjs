@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeD1 } from '../support/d1.mjs';
-import { effective, accessFor, emailHash } from '../../src/access.js';
+import { effective, accessFor, emailHash, RIGHT } from '../../src/access.js';
+import { DEFAULT_LEVELS } from '../../src/store.js';
 import { checkToken } from '../../src/tokens.js';
 import { handle } from '../../src/http.js';
 
@@ -197,4 +198,11 @@ test('eksport: alt om den innloggede, uten sjekksummer, tokener eller andre', as
   const text = JSON.stringify(x);
   for (const bad of [made.body.token, await emailHash(ola), 'kari', 'Kari', OWNER, ola]) assert.ok(!text.includes(bad), bad);
   assert.equal((await call(e, 'ukjent@example.invalid', '/api/konto/eksport')).status, 403);
+});
+
+test('klubbturene i Flylogg er en egen rettighet som Admin får og VIP har som utgangspunkt', () => {
+  assert.ok(RIGHT.test('clubflights'));
+  assert.ok(effective({ id: 'admin', rights: ['*'] }, []).rights.includes('clubflights'));
+  assert.ok(DEFAULT_LEVELS.find((l) => l.id === 'vip').rights.includes('clubflights'));
+  assert.ok(!DEFAULT_LEVELS.find((l) => l.id === 'premium').rights.includes('clubflights'));
 });

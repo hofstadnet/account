@@ -62,8 +62,8 @@ flowchart LR
 for Kunnskap ser en elev kursene og ikke resten. `ok: false` betyr at Konto ikke kunne svare: siden skal da
 behandle det som ukjent, ikke som nei, og bare slippe inn eieren.
 
-Rettighetene: `history:all`, `forecast:all`, `thermal`, `api`, `mcp`, `private`, `webcam`, og `station:<nummer>` for
-unntak. `deny` er det admin har tatt bort for personen, for eksempel en stasjon som skal skjules.
+Rettighetene: `history:all`, `forecast:all`, `thermal`, `api`, `mcp`, `private`, `webcam`, `clubflights` (klubbturene i Flylogg,
+bare lesing) og `station:<nummer>` for unntak. `deny` er det admin har tatt bort for personen, for eksempel en stasjon som skal skjules.
 
 ## Last ned alt ditt
 

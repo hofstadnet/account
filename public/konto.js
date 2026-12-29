@@ -85,6 +85,8 @@ function currentPart() {
   if (/^app\./.test(location.hostname)) return BASE.replace(/^\//, '') || null;
   return HOSTS[location.hostname.split('.')[0]] || null;
 }
+// Delen toppfeltet og menyen viser: ingen under app.hofstad.net, der Konto hører til alle delene
+const shellPart = () => (/^app\./.test(location.hostname) ? null : currentPart());
 async function partItems() {
   if (!currentPart()) return [];
   try {
@@ -96,11 +98,14 @@ async function partItems() {
 }
 async function shell() {
   // Innstillinger og Admin ligger i knappen med navnet nederst i menyen (fellespakken), ikke som egne punkter
+  // Under app.hofstad.net er Konto felles for alle delene: ingen del er valgt, og menyen har ikke punktene til delen
+  // siden tilfeldigvis står under (skallet sender /konto/ gjennom første del som svarer). På en dels egen adresse står
+  // delens meny som før.
   const items = [];
-  const own = (await partItems()).filter((i) => !String(i?.href || '').startsWith('konto'));
+  const own = shellPart() ? (await partItems()).filter((i) => !String(i?.href || '').startsWith('konto')) : [];
   try {
     const m = await import('./shell/v1/shell.js');
-    await m.mountShell({ part: currentPart(), root: `${BASE}/`, side: true, items: [...items, ...own.map((i) => ({ ...i, primary: false }))] });
+    await m.mountShell({ part: shellPart(), root: `${BASE}/`, side: true, items: [...items, ...own.map((i) => ({ ...i, primary: false }))] });
 
   } catch { /* uten meny virker siden fortsatt */ }
 }
@@ -333,7 +338,7 @@ async function render() {
     me = await call('/me');
   } catch (e) {
     // Uten innlogging eller tilgang: menyen likevel, og en vei videre
-    try { const m = await import('./shell/v1/shell.js'); await m.mountShell({ part: currentPart(), root: `${BASE}/`, items: [] }); } catch { /* uten meny */ }
+    try { const m = await import('./shell/v1/shell.js'); await m.mountShell({ part: shellPart(), root: `${BASE}/`, items: [] }); } catch { /* uten meny */ }
     const out = e.status === 401;
     $('main').replaceChildren(
       h('h1', {}, out ? 'Logg inn' : 'Ingen tilgang'),

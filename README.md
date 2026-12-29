@@ -14,8 +14,9 @@ Konto samler innstillingene og administrasjonen for alle delene på to sider, s�
   lenker videre til det bare Flylogg og Været har.
 
 Den felles menyen har ingen egne punkter for Innstillinger og Admin: knappen nederst med navnet og nivået åpner
-Innstillinger, Admin (bare for Admin) og Logg ut, i sidemenyen på PC og nederst i Mer på mobil. Delens egne punkter kommer når delen gir dem (`api/produkt/v1/meny`). Siden har ingen egen
-fanerad.
+Innstillinger, Admin (bare for Admin) og Logg ut, i sidemenyen på PC og nederst i Mer på mobil. Delens egne punkter kommer når delen gir dem (`api/produkt/v1/meny`), men bare på delens egen adresse: under
+app.hofstad.net hører Konto til alle delene, så ingen del er valgt og menyen har bare de felles punktene
+(`shellPart` i `public/konto.js`). Siden har ingen egen fanerad.
 Uten innlogging viser den en knapp for å logge inn, og uten tilgang en vei til å bytte konto. Admin har unntak per
 person (en rettighet gitt eller tatt bort, f.eks. `station:10042`), og å fjerne en person krever to trykk.
 Under app.hofstad.net slipper ikke den samlede siden gjennom `/api/konto/admin` og `/api/konto/tokens`, så Admin sender

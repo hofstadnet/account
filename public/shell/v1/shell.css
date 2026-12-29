@@ -261,3 +261,8 @@ details.hn-fold > summary:focus-visible { outline: 2px solid var(--focus, curren
 details.hn-fold[open] > summary { border-bottom: 1px solid var(--line, var(--rule)); margin-bottom: 12px; }
 details.hn-fold > :last-child { margin-bottom: 16px; }
 @media (prefers-reduced-motion: reduce) { details.hn-fold > summary::before { transition: none; } }
+
+/* Del som bilde (share.js): status og knappene for kopi, deling, nedlasting og GIF */
+.snap-status { margin: 8px 0; min-height: 1.4em; }
+.snap-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+.snap-acts .snap-alt { border-style: dashed; }

@@ -27,16 +27,17 @@ test('eieren ser alle, en pilot bare delene sine og ingen e-post', async () => {
   const e = env();
   const o = await call(e, OWNER, '/api/konto/varsler');
   assert.equal(o.status, 200);
-  assert.deepEqual(o.body.categories.map((c) => c.id), ['favoritt', 'drift']);
+  assert.deepEqual(o.body.categories.map((c) => c.id), ['favoritt', 'utstyr', 'drift']);
   assert.ok(o.body.categories[0].channels.some((x) => x.id === 'epost'));
-  assert.equal(o.body.categories[1].fixed, true);
+  assert.equal(o.body.categories[2].fixed, true);
   const kari = 'kari@example.invalid';
   await call(e, OWNER, '/api/konto/admin/people', { method: 'POST', body: { email: kari, level: 'basic', sites: ['vaeret'] } });
   const k = await call(e, kari, '/api/konto/varsler', { site: 'vaeret' });
   assert.deepEqual(k.body.categories.map((c) => c.id), ['favoritt']);
   assert.deepEqual(k.body.categories[0].channels.map((x) => x.id), ['push']);
   assert.equal(k.body.categories[0].on, false);
-  // Driften har hun ikke
+  // Utstyret i Flylogg og driften har hun ikke
+  assert.equal((await call(e, kari, '/api/konto/varsler/utstyr', { site: 'vaeret', method: 'PUT', body: { on: false } })).status, 404);
   assert.equal((await call(e, kari, '/api/konto/varsler/drift', { site: 'vaeret', method: 'PUT', body: { on: false } })).status, 404);
 });
 
@@ -52,6 +53,10 @@ test('av og på skrives i delens innstilling og beholder grensene, så jobben i 
   assert.equal(w.people[0].prefs.fitAlert.v.on, true);
   const list = await call(e, OWNER, '/api/konto/varsler');
   assert.equal(list.body.categories.find((c) => c.id === 'favoritt').on, true);
+  // Utstyret bare vises, så det er på til det slås av, og lagres i Flylogg sitt rom
+  assert.equal(list.body.categories.find((c) => c.id === 'utstyr').on, true);
+  await call(e, OWNER, '/api/konto/varsler/utstyr', { method: 'PUT', body: { on: false } });
+  assert.deepEqual((await call(e, OWNER, '/api/konto/prefs')).body.prefs.equipAlert.v, { on: false });
 });
 
 test('feil verdi, ukjent varsel, driften og skriving fra en annen side stoppes', async () => {

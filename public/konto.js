@@ -322,7 +322,17 @@ async function tokener() {
           h('td', {}, t.name), h('td', {}, t.sites.map((s) => SITES[s]?.name || s).join(', ')),
           h('td', {}, fmt(t.created_at)), h('td', { class: t.expired ? 'err' : null }, t.expired ? 'Utløpt' : fmt(t.expires_at)),
           h('td', {}, fmt(t.last_used)),
-          h('td', {}, h('button', { class: 'del', onclick: async () => { await call(`/tokens/${t.id}`, 'DELETE'); await load(); } }, 'Slett'))))) : h('p', { class: 'note' }, 'Ingen tokener ennå.')));
+          h('td', {}, h('button', { class: 'del', onclick: async (ev) => {
+            // Som «Fjern» på personer: først «Bekreft», så slettes tokenet. Det kan ikke angres, og det som bruker det,
+            // slutter å virke. Går tilbake etter fem sekunder.
+            const b = ev.currentTarget;
+            if (b.dataset.armed !== '1') {
+              b.dataset.armed = '1'; b.textContent = `Bekreft: slett ${t.name}`;
+              setTimeout(() => { b.dataset.armed = ''; b.textContent = 'Slett'; }, 5000);
+              return;
+            }
+            await call(`/tokens/${t.id}`, 'DELETE'); await load();
+          } }, 'Slett'))))) : h('p', { class: 'note' }, 'Ingen tokener ennå.')));
   };
   await load();
   return [shown, box];
@@ -421,14 +431,13 @@ async function render() {
     // Uten innlogging eller tilgang: menyen likevel, og en vei videre
     try { const m = await import('./shell/v1/shell.js'); await m.mountShell({ part: shellPart(), root: `${BASE}/`, items: [] }); } catch { /* uten meny */ }
     const out = e.status === 401;
-    // Konto svarer ikke (feil, for mange kall, ingen nett): innloggingen er ukjent, så siden sier det og tilbyr å prøve
-    // igjen, i stedet for «Ingen tilgang» og å logge ut
+    // Konto svarer ikke (feil, for mange kall, ingen nett): innloggingen er ukjent, så siden sier det med samme tekst og
+    // «Prøv igjen» som på I dag og i Været (docs/like-funksjoner.md), i stedet for «Ingen tilgang» og å logge ut
     if (!out && e.status !== 403) {
-      const retry = h('button', { class: 'hn-btn primary', type: 'button' }, 'Prøv igjen');
-      retry.addEventListener('click', () => { $('main').replaceChildren(h('p', { class: 'note' }, 'Henter kontoen …')); render(); });
-      $('main').replaceChildren(h('h1', {}, 'Konto svarer ikke'),
-        h('p', {}, 'Får ikke hentet kontoen din akkurat nå. Prøv igjen om litt. Status viser om noe er nede.'),
-        h('p', {}, retry, ' ', h('a', { class: 'hn-btn', href: `${BASE}/` }, 'Til forsiden')));
+      const again = h('button', { class: 'hn-btn primary', type: 'button' }, 'Prøv igjen');
+      again.addEventListener('click', () => location.reload());
+      $('main').replaceChildren(h('h1', {}, 'Får ikke sjekket innloggingen akkurat nå'),
+        h('p', {}, 'Kontoen svarer ikke. Prøv igjen om litt.'), h('p', {}, again, ' ', h('a', { class: 'hn-btn', href: `${BASE}/` }, 'Til forsiden')));
       return;
     }
     $('main').replaceChildren(

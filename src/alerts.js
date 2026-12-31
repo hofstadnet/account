@@ -11,8 +11,7 @@
 //   vises bare som informasjon.
 // - Det som er aktuelt nå (påminnelsene), gir hver del selv i api/produkt/v1/varsler (hofstadnet/app docs/produkt.md).
 //   Konto lagrer ingenting nytt.
-// - En ny kategori legges inn her i samme omgang som delen kan sende eller vise den (utstyret i Flylogg kommer med
-//   nøkkelen equipAlert, på fra start fordi det bare vises).
+// - En ny kategori legges inn her i samme omgang som delen kan sende eller vise den.
 
 import { getPrefs, setPref } from './prefs.js';
 
@@ -26,6 +25,13 @@ export const CATEGORIES = [
       { id: 'epost', label: 'E-post', owner: true, note: 'Bare til eieren.' },
     ],
     href: 'flyvaer', settings: 'Grenser for vind og kast, og denne enheten',
+  },
+  {
+    id: 'utstyr', site: 'flylogg', key: 'equipAlert', default: true, sends: false,
+    title: 'Utstyr som snart skal sjekkes',
+    about: 'Sjekk av vingen og ompakking av reserven, etter dato og flytimer. Vises her og i Flylogg, sendes ikke.',
+    channels: [{ id: 'liste', label: 'Vises i Varsler' }],
+    href: '#/utstyr', settings: 'Utstyret og datoene',
   },
   {
     id: 'drift', site: 'status', key: null, owner: true, default: true, sends: true,

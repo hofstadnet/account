@@ -272,11 +272,12 @@ test('med hintet om innlogging tegnes menyen uten «Logg inn» til Konto svarer,
   assert.match(src, /else if \(pending\) \{/);
   assert.match(src, /if \(pending\) \{ card\.classList\.add\('hn-pending'\)/);
   // Utloggingen glemmer det fanen husker
-  const ss = new Map([['hn.me', '{}'], ['hn.del', '{}']]);
+  const ss = new Map([['hn.me', '{}'], ['hn.del', '{}'], ['hn.menyer', '{}']]);
   const { clearLocalData } = await import('../../public/shell/v1/local.js');
   await clearLocalData({ localStorage: { length: 0, key: () => null }, sessionStorage: { removeItem: (k) => ss.delete(k) } });
   assert.equal(ss.has('hn.me'), false);
   assert.equal(ss.has('hn.del'), false);
+  assert.equal(ss.has('hn.menyer'), false, 'menyene fra delene til forrige person');
 });
 
 test('Tokener fra den samlede siden går til /konto/tokener på delens egen adresse, som ikke sendes tilbake', async () => {

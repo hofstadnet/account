@@ -20,7 +20,7 @@ export const PARTS = {
 };
 // Det delene uten egne data om deg sier i LESMEG.txt
 const NOTHING = {
-  vaeret: 'Været lagrer ingenting om deg selv. Favorittene og området i Flyvær står i konto/konto.json under prefs.vaeret.',
+  vaeret: 'Været har ingen varsler i nettleseren for deg (det eneste Været lagrer om deg selv). Favorittene, området i Flyvær og valget om varsler står i konto/konto.json under prefs.vaeret.',
   status: 'Status lagrer ingenting om deg selv.',
   kunnskap: 'Kunnskap lagrer ingenting om deg selv.',
 };

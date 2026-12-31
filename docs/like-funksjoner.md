@@ -17,6 +17,7 @@ felles klassene i fellespakken (`public/shell/v1/shell.css`) der de finnes.
 | Kartlag | «Kart» og «Flyfoto», knappen «Lag» / «Lag og filtre» med samme panel. Fullskjerm med ikonet med fire hjørner, Esc går ut. | `standardLayers` i Flylogg, `map.js` i Været |
 | Del bilde | Samme panel og knapper overalt: Kopier bilde, Del …, Last ned. | `share.js`, `.snap-acts .chip-btn` |
 | Tom liste | Én setning som sier hva som mangler, helst med hva man kan gjøre. | `.hn-empty` (ny), `.empty` i Flylogg |
+| Sletting | Det som ikke kan angres, spør først og sier hva som forsvinner: `confirm()` med navnet og «Det kan ikke angres» (Flylogg, Været), eller to trykk med «Bekreft: …» som går tilbake etter fem sekunder (Konto). | tekst |
 | Henter | «Henter …» med ellipse, aldri «Laster». | tekst |
 | Feil | Hva som skjedde, og «Prøv igjen» når et nytt forsøk kan hjelpe. Svarer ikke Konto: «Får ikke sjekket innloggingen akkurat nå», «Kontoen svarer ikke. Prøv igjen om litt.» og knappen «Prøv igjen», aldri «Ingen tilgang» eller den åpne forsiden. | tekst |
 
@@ -36,6 +37,7 @@ felles klassene i fellespakken (`public/shell/v1/shell.css`) der de finnes.
 | Vind i km/t på turen (anslått fra sirklene, modellvinden time for time), m/s ellers | Flylogg | m/s |
 | «Topokart» i 3D, «Kart» i 2D | Flylogg | «Kart» |
 | Webkameraets periodevalg var egne brikker, ikke knapperaden | Været | `.seg` |
+| Tokener i Konto ble slettet på første trykk, personer krevde «Bekreft» | Konto | To trykk også for tokener |
 | Konto nede ga tre ulike tekster («Får ikke sjekket innloggingen», «Kan ikke sjekke tilgangen», «Ingen tilgang») og bare I dag hadde «Prøv igjen» | Konto, Været | Samme tekst og knapp (Flylogg og Kunnskap i egne tråder) |
 
 ## Ikke endret, med grunn

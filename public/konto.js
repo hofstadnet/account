@@ -321,7 +321,17 @@ async function tokener() {
           h('td', {}, t.name), h('td', {}, t.sites.map((s) => SITES[s]?.name || s).join(', ')),
           h('td', {}, fmt(t.created_at)), h('td', { class: t.expired ? 'err' : null }, t.expired ? 'Utløpt' : fmt(t.expires_at)),
           h('td', {}, fmt(t.last_used)),
-          h('td', {}, h('button', { class: 'del', onclick: async () => { await call(`/tokens/${t.id}`, 'DELETE'); await load(); } }, 'Slett'))))) : h('p', { class: 'note' }, 'Ingen tokener ennå.')));
+          h('td', {}, h('button', { class: 'del', onclick: async (ev) => {
+            // Som «Fjern» på personer: først «Bekreft», så slettes tokenet. Det kan ikke angres, og det som bruker det,
+            // slutter å virke. Går tilbake etter fem sekunder.
+            const b = ev.currentTarget;
+            if (b.dataset.armed !== '1') {
+              b.dataset.armed = '1'; b.textContent = `Bekreft: slett ${t.name}`;
+              setTimeout(() => { b.dataset.armed = ''; b.textContent = 'Slett'; }, 5000);
+              return;
+            }
+            await call(`/tokens/${t.id}`, 'DELETE'); await load();
+          } }, 'Slett'))))) : h('p', { class: 'note' }, 'Ingen tokener ennå.')));
   };
   await load();
   return [shown, box];

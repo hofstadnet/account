@@ -34,3 +34,13 @@ label.check{flex-direction:row;align-items:center;gap:8px}
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="color"]),
   select, textarea { font-size: max(16px, 1em) !important; }
 }
+
+/* Varsler (Innstillinger) */
+.alerts,.alerts-now{list-style:none;margin:0;padding:0}
+.alerts .alert{padding:12px 0;border-bottom:1px solid var(--rule)}.alerts .alert:last-child{border-bottom:0}
+.alert-head{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}
+.alert p{margin:6px 0 0}.chan{margin:6px 0 0;padding-left:18px}
+.alerts .part,.alerts-now .part{font-size:12px;font-weight:600;color:var(--soft);text-transform:uppercase;letter-spacing:.04em}
+.alerts-now{margin-bottom:12px}.alerts-now li{padding:8px 12px;border-radius:var(--r);background:var(--surface-2);margin-bottom:6px;border-left:4px solid var(--rule)}
+.alerts-now a{text-decoration:none;color:var(--ink)}.alerts-now a:hover strong{text-decoration:underline}
+.alerts-now .tone-bad{border-left-color:var(--bad)}.alerts-now .tone-warn{border-left-color:var(--warn)}.alerts-now .tone-ok{border-left-color:var(--ok, var(--primary))}

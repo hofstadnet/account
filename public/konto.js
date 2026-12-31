@@ -9,6 +9,7 @@
 import { levelBadge } from './shell/badges.js';
 import { guardLogout } from './shell/v1/local.js';
 import { collect } from './eksport.js';
+import { nowItems, TONE_RANK, dueText } from './varsler.js';
 
 // Under app.hofstad.net går lenkene til delene der, ellers til delenes egne adresser
 const ON_APP = /^app\./.test(location.hostname);
@@ -181,6 +182,7 @@ async function konto() {
         h('p', { class: 'note' }, 'Tilgang og nivå gis av administratoren.')),
       visning()),
   ];
+  out.push(await varsler());
   if (mine.length) out.push(h('section', { class: 'card' }, h('h2', {}, 'I delene'), linkList(mine, (x) => partUrl(x.site, x.path))));
   out.push(lastNed());
   if (hasTokens()) {
@@ -191,6 +193,75 @@ async function konto() {
   }
   if (me.admin) out.push(h('section', { class: 'card' }, h('h2', {}, 'Admin'), h('p', {}, h('a', { class: 'hn-btn', href: `${BASE}/konto/admin` }, 'Brukere, tilgang og administrasjon i delene'))));
   return out;
+}
+
+// Varsler: alle varslene fra delene på ett sted (src/alerts.js, beslutning 0008). Av og på lagres i delens innstillinger
+// i Konto, så jobbene i delene ser valget. Det som er aktuelt nå, og enhetene som får varsler i nettleseren, gir hver del
+// selv (api/produkt/v1/varsler). Bare delene på samme opprinnelse spørres: alle under app.hofstad.net, ellers delen man
+// står i. En del som ikke svarer innen 1,5 s, hoppes over.
+const ALERT_PARTS = ['flylogg', 'vaeret'];
+async function partAlerts(sites) {
+  const want = ALERT_PARTS.filter((s) => sites.includes(s) && (ON_APP || s === currentPart()));
+  const one = async (site) => {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 1500);
+    try {
+      const r = await fetch(ON_APP ? `/${SEG[site]}/api/produkt/v1/varsler` : `${BASE}/api/produkt/v1/varsler`,
+        { credentials: 'same-origin', redirect: 'manual', headers: { Accept: 'application/json' }, signal: ctl.signal });
+      if (!r.ok) return null;
+      const d = await r.json();
+      return d?.v === 1 ? { site, items: Array.isArray(d.items) ? d.items.slice(0, 20) : [], devices: Number.isInteger(d.devices) ? d.devices : null } : null;
+    } catch { return null; } finally { clearTimeout(t); }
+  };
+  return (await Promise.all(want.map(one))).filter(Boolean);
+}
+async function varsler() {
+  const box = h('section', { class: 'card', id: 'varsler' }, h('h2', {}, 'Varsler'), h('p', { class: 'note' }, 'Henter …'));
+  let d;
+  try { d = await call('/varsler'); } catch { box.replaceChildren(h('h2', {}, 'Varsler'), h('p', { class: 'note' }, 'Kan ikke hente varslene akkurat nå.')); return box; }
+  if (!d.categories?.length) { box.remove(); return box; }
+  const answers = await partAlerts(me.sites);
+  const devicesOf = (site) => answers.find((a) => a.site === site)?.devices ?? null;
+  const nowList = h('div');
+  const drawNow = () => {
+    const on = new Set(d.categories.filter((c) => c.on).map((c) => `${c.site}:${c.id}`));
+    const rows = nowItems(answers, on);
+    nowList.replaceChildren(...(rows.length ? [h('ul', { class: 'alerts-now' }, ...rows.map((r) => h('li', { class: `tone-${TONE_RANK[r.tone] !== undefined ? r.tone : 'calm'}` },
+      h('a', { href: r.href ? partUrl(r.site, r.href) : SITES[r.site].url }, h('span', { class: 'part' }, SITES[r.site].name), ' ', h('strong', {}, r.title)),
+      h('div', { class: 'note' }, [dueText(r.due), r.note].filter(Boolean).join(' · ')))))] : []));
+  };
+  const msg = h('p', { class: 'note', 'aria-live': 'polite' });
+  const rows = d.categories.map((c) => {
+    const id = `alert-${c.id}`;
+    const box2 = h('input', { type: 'checkbox', id, role: 'switch', checked: !!c.on, disabled: !!c.fixed });
+    const when = h('span', { class: 'note' });
+    const showWhen = () => { when.textContent = c.fixed ? 'Alltid på' : c.at ? `${c.on ? 'Slått på' : 'Slått av'} ${fmt(c.at)}` : c.on ? 'På' : 'Av'; };
+    showWhen();
+    box2.addEventListener('change', async () => {
+      box2.disabled = true;
+      try {
+        const r = await call(`/varsler/${c.id}`, 'PUT', { on: box2.checked });
+        c.on = r.on; c.at = r.at;
+        msg.textContent = `${c.title}: ${c.on ? 'på' : 'av'}.${c.on && c.channels.some((x) => x.id === 'push') ? ' Varsler i nettleseren må også slås på på hver enhet.' : ''}`;
+      } catch (err) { box2.checked = !!c.on; msg.textContent = err.message; }
+      box2.disabled = false; showWhen(); drawNow();
+    });
+    const dev = devicesOf(c.site);
+    const chan = c.channels.map((x) => {
+      let note = x.note || '';
+      if (x.id === 'push' && dev !== null) note = `${dev === 0 ? 'Ingen enheter ennå.' : dev === 1 ? '1 enhet får varsler.' : `${dev} enheter får varsler.`} ${note}`.trim();
+      return h('li', {}, h('strong', {}, x.label), note ? ` – ${note}` : '');
+    });
+    return h('li', { class: 'alert' },
+      h('div', { class: 'alert-head' }, h('label', { class: 'check', for: id }, box2, h('span', {}, h('span', { class: 'part' }, SITES[c.site].name), ' ', h('strong', {}, c.title))), when),
+      h('p', { class: 'note' }, c.about),
+      h('ul', { class: 'note chan' }, ...chan),
+      c.href && c.settings ? h('p', { class: 'note' }, h('a', { href: partUrl(c.site, c.href) }, `${c.settings} i ${SITES[c.site].name}`)) : null);
+  });
+  drawNow();
+  box.replaceChildren(h('h2', {}, 'Varsler'), nowList, h('ul', { class: 'alerts' }, ...rows), msg,
+    h('p', { class: 'note' }, 'Varsler som sender noe, er av til du slår dem på, og kan slås av her når som helst. Valget følger deg til alle enhetene.'));
+  return box;
 }
 
 // «Last ned alt ditt»: kontoen og dataene i delene i én ZIP (public/eksport.js)

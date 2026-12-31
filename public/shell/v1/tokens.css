@@ -2,7 +2,8 @@
    Lastes som konto/shell/v1/tokens.css fra siden selv (samme opprinnelse, streng CSP). Mørk er standard: theme.js på
    siden setter data-theme="light" bare når brukeren har valgt lys (hn_visning). Navnene på variablene er de samme som
    wx og status bruker i dag, så sidene kan fjerne sine egne. Endres noe så gamle sider brekker, lages v2/. */
-@import url("fonts/fonts.css");
+/* Skriftene lenker siden selv (konto/shell/v1/fonts/fonts.css eller sine egne), ved siden av denne fila: et @import her
+   ville gitt en rundtur til før skriptene starter, og dobbel henting på sidene som har egne skrifter. */
 
 :root {
   color-scheme: dark;

@@ -110,7 +110,8 @@ async function shell() {
   const own = shellPart() ? (await partItems()).filter((i) => !String(i?.href || '').startsWith('konto')) : [];
   try {
     const m = await import('./shell/v1/shell.js');
-    await m.mountShell({ part: shellPart(), root: `${BASE}/`, side: true, items: [...items, ...own.map((i) => ({ ...i, primary: false }))] });
+    // Menyen får svaret siden alt har hentet (render), så Konto ikke spørres om personen to ganger
+    await m.mountShell({ part: shellPart(), root: `${BASE}/`, side: true, me: Promise.resolve({ me, known: true }), items: [...items, ...own.map((i) => ({ ...i, primary: false }))] });
 
   } catch { /* uten meny virker siden fortsatt */ }
 }
@@ -422,14 +423,17 @@ async function admin() {
 }
 
 async function render() {
+  // Fellespakken (shell.js med icons.js) hentes mens Konto svarer, ikke etter
+  import('./shell/v1/shell.js').catch(() => {});
   try {
     me = await call('/me');
   } catch (e) {
     // Uten innlogging eller tilgang: menyen likevel, og en vei videre
     try { const m = await import('./shell/v1/shell.js'); await m.mountShell({ part: shellPart(), root: `${BASE}/`, items: [] }); } catch { /* uten meny */ }
     const out = e.status === 401;
-    // Konto svarer ikke: samme tekst og «Prøv igjen» som på I dag og i Været (docs/like-funksjoner.md)
-    if (e.status === 503) {
+    // Konto svarer ikke (feil, for mange kall, ingen nett): innloggingen er ukjent, så siden sier det med samme tekst og
+    // «Prøv igjen» som på I dag og i Været (docs/like-funksjoner.md), i stedet for «Ingen tilgang» og å logge ut
+    if (!out && e.status !== 403) {
       const again = h('button', { class: 'hn-btn primary', type: 'button' }, 'Prøv igjen');
       again.addEventListener('click', () => location.reload());
       $('main').replaceChildren(h('h1', {}, 'Får ikke sjekket innloggingen akkurat nå'),
@@ -438,9 +442,8 @@ async function render() {
     }
     $('main').replaceChildren(
       h('h1', {}, out ? 'Logg inn' : 'Ingen tilgang'),
-      h('p', {}, e.status === 503 ? 'Kan ikke sjekke tilgangen akkurat nå. Prøv igjen om litt.'
-        : out ? 'Konto viser nivået ditt, sidene du har og tokenene dine. Logg inn med Google for å se den.'
-          : 'Kontoen din har ikke tilgang her. Be administratoren om tilgang, eller logg inn med en annen konto.'),
+      h('p', {}, out ? 'Konto viser nivået ditt, sidene du har og tokenene dine. Logg inn med Google for å se den.'
+        : 'Kontoen din har ikke tilgang her. Be administratoren om tilgang, eller logg inn med en annen konto.'),
       h('p', {}, out ? h('a', { class: 'hn-btn primary', href: `${BASE}/api/login` }, 'Logg inn med Google')
         : h('a', { class: 'hn-btn', href: '/cdn-cgi/access/logout' }, 'Logg ut og bruk en annen konto'), ' ',
       h('a', { class: 'hn-btn', href: `${BASE}/` }, 'Til forsiden')));
@@ -453,9 +456,12 @@ async function render() {
   const own = v === 'admin' ? ownSite() : null;
   if (own) { location.replace(`${own}/konto/admin`); return; }
   const oldTokens = /\/konto\/tokener\/?$/.test(location.pathname);
-  await shell();
+  // Menyen og innholdet hentes samtidig: menyen spør delene, innholdet spør Konto og delene (varsler)
+  const menu = shell();
   try {
-    $('main').replaceChildren(...(v === 'admin' ? await admin() : await konto()));
+    const content = v === 'admin' ? await admin() : await konto();
+    await menu;
+    $('main').replaceChildren(...content);
     if (oldTokens || location.hash === '#tokener') $('tokener')?.scrollIntoView();
   } catch (e) {
     $('main').replaceChildren(h('p', { class: 'err' }, e.message));

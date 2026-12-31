@@ -20,6 +20,12 @@ const SEC = {
 export const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; "
   + "base-uri 'none'; form-action 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'";
 
+// Den samlede siden (hofstadnet/app) spør Konto direkte med site «app»: hvem man er (sidene personen har) og egne
+// innstillinger (forsiden), aldri tokener, eksport eller admin. Den slipper inn den som har minst én side. «app» er ikke
+// en side man får kryss for (SITES), bare et eget rom for innstillingene.
+export const APP_SITE = 'app';
+const APP_PATHS = /^\/(me|prefs|prefs\/[A-Za-z0-9]{1,40})$/;
+
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...SEC } });
 const err = (status, error) => json({ ok: false, error }, status);
 
@@ -130,12 +136,14 @@ export async function handle(req, env, who, now = Date.now()) {
   }
 
   if (!path.startsWith('/api/konto/')) return err(404, 'Fant ikke');
-  if (!SITES.includes(who?.site) || !isEmail(lower(who?.email))) return err(401, 'Ikke innlogget');
+  const app = who?.site === APP_SITE;
+  if (!(app || SITES.includes(who?.site)) || !isEmail(lower(who?.email))) return err(401, 'Ikke innlogget');
+  const sub = path.slice('/api/konto'.length);
+  if (app && !APP_PATHS.test(sub)) return err(404, 'Fant ikke');
   await ensureSchema(db);
   const me = await resolve(env, who.email, now);
-  if (!me || !me.eff.sites.includes(who.site)) return err(403, 'Ingen tilgang');
+  if (!me || !(app ? me.eff.sites.length > 0 : me.eff.sites.includes(who.site))) return err(403, 'Ingen tilgang');
   if (req.method !== 'GET' && !sameSiteWrite(req, env)) return err(403, 'Bare fra samme side');
-  const sub = path.slice('/api/konto'.length);
 
   try {
     if (sub === '/me' && req.method === 'GET') {

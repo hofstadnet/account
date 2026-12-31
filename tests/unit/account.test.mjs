@@ -138,6 +138,36 @@ test('en Admin som ikke er eieren, kan ikke endre andre Admin eller nivåene', a
   assert.equal((await call(e, OWNER, '/api/konto/admin/levels/basic', { method: 'PATCH', body: { name: 'Basic', rights: [] } })).status, 200);
 });
 
+test('den samlede siden (site app): hvem man er og egne innstillinger, ikke noe annet', async () => {
+  const e = env(), ola = 'ola@example.invalid', kari = 'kari@example.invalid';
+  await call(e, OWNER, '/api/konto/admin/people', { method: 'POST', body: { email: ola, name: 'Ola', sites: ['flylogg'] } });
+  await call(e, OWNER, '/api/konto/admin/people', { method: 'POST', body: { email: kari, name: 'Kari', sites: [] } });
+  const app = (who, path, opts = {}) => call(e, who, path, { ...opts, site: 'app', origin: 'https://app.example.invalid' });
+  // Én side holder: Ola har bare Flylogg og er innlogget på den samlede siden, med sidene sine
+  const me = await app(ola, '/api/konto/me');
+  assert.equal(me.status, 200);
+  assert.deepEqual(me.body.sites, ['flylogg']);
+  // Ingen sider gir 403, ukjent person også
+  assert.equal((await app(kari, '/api/konto/me')).status, 403);
+  assert.equal((await app('ukjent@example.invalid', '/api/konto/me')).status, 403);
+  // Innstillingene har sitt eget rom, skilt fra delenes
+  assert.equal((await app(ola, '/api/konto/prefs/forside', { method: 'PUT', body: { v: { order: ['a'] } } })).status, 200);
+  assert.deepEqual((await app(ola, '/api/konto/prefs')).body.prefs.forside.v, { order: ['a'] });
+  assert.equal((await app(ola, '/api/konto/prefs')).body.site, 'app');
+  assert.deepEqual((await call(e, ola, '/api/konto/prefs', { site: 'flylogg' })).body.prefs, {});
+  assert.equal((await app(ola, '/api/konto/prefs/forside', { method: 'DELETE' })).status, 200);
+  assert.deepEqual((await app(ola, '/api/konto/prefs')).body.prefs, {});
+  // Tokener, eksport og admin finnes ikke for den samlede siden, heller ikke for eieren
+  for (const p of ['/api/konto/tokens', '/api/konto/eksport', '/api/konto/admin/people', '/api/konto/admin/log', '/api/konto/me/x']) {
+    assert.equal((await app(OWNER, p)).status, 404, p);
+  }
+  assert.equal((await app(OWNER, '/api/konto/tokens', { method: 'POST', body: { name: 'x' } })).status, 404);
+  // «app» er ikke en side man kan få kryss for
+  const add = await call(e, OWNER, '/api/konto/admin/people', { method: 'POST', body: { email: 'per@example.invalid', sites: ['app'] } });
+  const people = (await call(e, OWNER, '/api/konto/admin/people')).body.people;
+  assert.deepEqual(people.find((p) => p.id === add.body.id).sites, []);
+});
+
 test('innstillinger følger personen mellom enheter, per side, og slettes med personen', async () => {
   const e = env(), ola = 'ola@example.invalid';
   const add = await call(e, OWNER, '/api/konto/admin/people', { method: 'POST', body: { email: ola, name: 'Ola', sites: ['vaeret', 'flylogg'] } });

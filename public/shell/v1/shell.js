@@ -579,9 +579,12 @@ function listenEsc() {
  *  sider som bruker #/… til sidene (Flylogg) ikke bytter side. Målet er den synlige main. */
 export function skipLink(doc = document) {
   if (doc.querySelector('a.skip, a.hn-skip')) return null;
-  const a = doc.createElement('a'); a.className = 'hn-skip'; a.href = '#innhold'; a.textContent = 'Hopp til innholdet';
+  const visible = () => [...doc.querySelectorAll('main, [role="main"]')].find((m) => m.getClientRects().length);
+  const target = visible();
+  if (target && !target.id) target.id = 'hn-innhold';
+  const a = doc.createElement('a'); a.className = 'hn-skip'; a.href = `#${target?.id || 'hn-innhold'}`; a.textContent = 'Hopp til innholdet';
   a.addEventListener('click', (e) => {
-    const main = [...doc.querySelectorAll('main, [role="main"]')].find((m) => m.getClientRects().length);
+    const main = visible();
     if (!main) return;
     e.preventDefault();
     if (!main.hasAttribute('tabindex')) { main.tabIndex = -1; main.classList.add('hn-skip-to'); }

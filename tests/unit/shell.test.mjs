@@ -363,3 +363,14 @@ test('teksten i menyen er minst 11 px, og bunnmenyen 12 px', () => {
   }
   assert.match(css, /\.hn-skip:focus \{ transform: none; \}/);
 });
+
+test('«Hopp til innholdet» peker på main, som får en id om den mangler', async () => {
+  const { skipLink } = await import('../../public/shell/v1/shell.js');
+  const el = (tag) => ({ tag, id: '', attrs: {}, classList: { add() {} }, hasAttribute: () => false, addEventListener() {}, getClientRects: () => [1] });
+  const main = el('main');
+  const a = skipLink({ querySelector: () => null, querySelectorAll: () => [main], createElement: el, body: { prepend() {} } });
+  assert.equal(main.id, 'hn-innhold');
+  assert.equal(a.href, '#hn-innhold');
+  const view = { ...el('main'), id: 'view' };
+  assert.equal(skipLink({ querySelector: () => null, querySelectorAll: () => [view], createElement: el, body: { prepend() {} } }).href, '#view');
+});

@@ -5,7 +5,7 @@
 // sammen lista første gang en enhet logger inn og sender endringene videre (se README.md, «Innstillinger mellom enheter»).
 // Ingen posisjoner, adresser eller fritekst om andre: det er sidens ansvar å bare sende valg (id-er, navn på områder).
 
-import { SITES, personFor, effective, levelById, grantsFor, parseList } from './access.js';
+import { SITES, personFor, effective, parseList } from './access.js';
 
 export const KEY = /^[a-z][a-zA-Z0-9]{0,39}$/;
 export const MAX_BYTES = 4096;
@@ -57,20 +57,41 @@ export const MAX_PEOPLE = 500;
 
 /**
  * Innstillingene på siden til alle som har nøkkelen key der og fortsatt har tilgang til siden: { ok, people: [{ id,
- * prefs }] }, for jobber uten innlogget person (varsler i nettleseren kvelden før i Været, beslutning 0005). Bare
- * personer som selv har lagret nøkkelen, høyst MAX_PEOPLE. Gir ingen adresser, navn eller nivå. Kaster aldri.
+ * prefs }], next }, for jobber uten innlogget person (varsler i nettleseren kvelden før i Været, beslutning 0005). Bare
+ * personer som selv har lagret nøkkelen. Gir ingen adresser, navn eller nivå. Kaster aldri.
+ *
+ * Sider på høyst limit (MAX_PEOPLE) personer, sortert etter id: next er markøren til neste side (gis som after), null
+ * når det ikke er flere. Fire spørringer per side uansett antall (personene, nivåene, tilgangene og innstillingene), ikke
+ * flere per person (Codex F16).
  */
-export async function prefsWith(env, site, key) {
-  if (!SITES.includes(site) || !KEY.test(String(key))) return { ok: false, people: [] };
+export async function prefsWith(env, site, key, { after = '', limit = MAX_PEOPLE } = {}) {
+  if (!SITES.includes(site) || !KEY.test(String(key))) return { ok: false, people: [], next: null };
+  const n = Math.min(Math.max(1, Math.floor(Number(limit)) || MAX_PEOPLE), MAX_PEOPLE);
+  const from = typeof after === 'string' ? after.slice(0, 64) : '';
   try {
     const db = env.ACCOUNT_DB;
-    const { results } = await db.prepare(`SELECT p.id, p.level, p.sites, p.origin FROM people p
-      WHERE p.id IN (SELECT person_id FROM prefs WHERE site = ?1 AND k = ?2) ORDER BY p.id LIMIT ?3`).bind(site, key, MAX_PEOPLE).all();
-    const people = [];
-    for (const p of results) {
-      const ok = p.origin === 'eier' || effective(await levelById(db, p.level), parseList(p.sites), await grantsFor(db, p.id)).sites.includes(site);
-      if (ok) people.push({ id: p.id, prefs: await getPrefs(db, p.id, site) });
+    const page = `SELECT p.id FROM people p WHERE p.id > ?3 AND p.id IN (SELECT person_id FROM prefs WHERE site = ?1 AND k = ?2)
+      ORDER BY p.id LIMIT ?4`;
+    const [ps, lv, gr, pr] = await db.batch([
+      db.prepare(`SELECT p.id, p.level, p.sites, p.origin FROM people p WHERE p.id IN (${page}) ORDER BY p.id`).bind(site, key, from, n + 1),
+      db.prepare('SELECT id, name, sort, rights FROM levels'),
+      db.prepare(`SELECT person_id, rkey, allow FROM grants WHERE person_id IN (${page}) ORDER BY person_id, rkey`).bind(site, key, from, n),
+      db.prepare(`SELECT person_id, k, v, updated_at FROM prefs WHERE site = ?1 AND person_id IN (${page})`).bind(site, key, from, n),
+    ]);
+    const rows = ps.results.slice(0, n);
+    const levels = new Map(lv.results.map((l) => [l.id, { ...l, rights: parseList(l.rights) }]));
+    const grants = new Map(), prefs = new Map();
+    for (const g of gr.results) (grants.get(g.person_id) || grants.set(g.person_id, []).get(g.person_id)).push(g);
+    for (const r of pr.results) {
+      const o = prefs.get(r.person_id) || prefs.set(r.person_id, {}).get(r.person_id);
+      try { o[r.k] = { v: JSON.parse(r.v), at: r.updated_at }; } catch { /* hoppes over */ }
     }
-    return { ok: true, people };
-  } catch (e) { console.log(JSON.stringify({ msg: 'valg med nøkkel', ok: false, error: e?.name || 'Error' })); return { ok: false, people: [] }; }
+    const people = [];
+    for (const p of rows) {
+      const level = levels.get(p.level) || { id: 'basic', name: 'Basic', sort: 1, rights: [] };
+      const ok = p.origin === 'eier' || effective(level, parseList(p.sites), grants.get(p.id) || []).sites.includes(site);
+      if (ok) people.push({ id: p.id, prefs: prefs.get(p.id) || {} });
+    }
+    return { ok: true, people, next: ps.results.length > n ? rows.at(-1).id : null };
+  } catch (e) { console.log(JSON.stringify({ msg: 'valg med nøkkel', ok: false, error: e?.name || 'Error' })); return { ok: false, people: [], next: null }; }
 }

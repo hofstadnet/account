@@ -251,4 +251,15 @@ test('prefsWith gir valgene til dem som har lagret nøkkelen og fortsatt har til
   assert.equal((await prefsWith(e, 'ukjent', 'fitAlert')).ok, false);
   assert.equal((await prefsWith(e, 'vaeret', '../x')).ok, false);
   assert.equal((await prefsWith({ ...e, ACCOUNT_DB: null }, 'vaeret', 'fitAlert')).ok, false);
+  // Side for side med markøren: alle kommer med, hver én gang (Codex F16: før stoppet lista ved 500)
+  const seen = [];
+  let after = '';
+  do {
+    const pg = await prefsWith(e, 'vaeret', 'fitAlert', { after, limit: 1 });
+    assert.equal(pg.ok, true);
+    seen.push(...pg.people.map((p) => p.id));
+    after = pg.next;
+  } while (after);
+  assert.deepEqual(seen.sort(), ['eier', ola].sort());
+  assert.equal((await prefsWith(e, 'vaeret', 'fitAlert')).next, null);
 });

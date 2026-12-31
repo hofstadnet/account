@@ -7,8 +7,8 @@
 //   Access i forespørselen selv (src/jwt.js) og stoler ikke på e-postadressen siden sender.
 // - ownerPrefs(site): innstillingene til eieren på siden, for jobber uten innlogget person (e-posten til eieren
 //   kvelden før i Været). Bare eieren, aldri andre personer (beslutning 0004).
-// - prefsWith(site, key): innstillingene til dem som selv har lagret nøkkelen og har tilgang til siden, uten adresser
-//   eller navn (varsler i nettleseren kvelden før i Været, beslutning 0005).
+// - prefsWith(site, key, { after, limit }): innstillingene til dem som selv har lagret nøkkelen og har tilgang til siden,
+//   uten adresser eller navn, side for side med markøren next (varsler i nettleseren kvelden før i Været, beslutning 0005).
 // Svarer ikke Konto, slipper sidene bare inn eieren (OWNER_EMAIL hos dem). Tilgang åpnes aldri for flere.
 // Logger har aldri adresser, tokener eller innhold fra forespørselen. Bare hva som skjedde og status.
 
@@ -63,7 +63,7 @@ export class AccountApi extends WorkerEntrypoint {
   async ownerPrefs(site) {
     return ownerPrefs(this.env, site);
   }
-  async prefsWith(site, key) {
-    return prefsWith(this.env, site, key);
+  async prefsWith(site, key, opts = {}) {
+    return prefsWith(this.env, site, key, { after: opts?.after, limit: opts?.limit });
   }
 }

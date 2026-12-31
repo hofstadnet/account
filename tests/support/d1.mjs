@@ -8,7 +8,8 @@ export function fakeD1() {
     first: async () => db.prepare(sql).get(...args) ?? null,
     all: async () => ({ results: db.prepare(sql).all(...args) }),
     run: async () => { const r = db.prepare(sql).run(...args); return { success: true, meta: { changes: Number(r.changes) } }; },
-    _exec: () => (/^\s*select/i.test(sql) ? db.prepare(sql).all(...args) : db.prepare(sql).run(...args)),
+    // Som D1: hvert svar i batch er { results, success, meta }
+    _exec: () => (/^\s*select/i.test(sql) ? { results: db.prepare(sql).all(...args), success: true, meta: {} } : { results: [], success: true, meta: { changes: Number(db.prepare(sql).run(...args).changes) } }),
   });
   return {
     prepare: (sql) => stmt(sql),

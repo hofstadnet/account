@@ -64,7 +64,7 @@ flowchart LR
 | `checkToken(token, site, kind)` | `{ ok, allowed, id, email_hash, token, level, rights, deny, write }` (`email_hash`: SHA-256 av adressen, så siden finner sin egen bruker). `kind` er `api` eller `mcp` |
 | `handle(request, { email, site })` | Svaret på `/konto/…` og `/api/konto/…`. For `/api/konto/` må `request` ha JWT-en fra Access (`Cf-Access-Jwt-Assertion`), og e-posten der gjelder |
 | `ownerPrefs(site)` | `{ ok, prefs }`: innstillingene til eieren på siden, for jobber uten innlogget person. Bare eieren, og bare for Været ([beslutning 0004](docs/decisions/0004-eierens-valg-til-jobbene.md)) |
-| `prefsWith(site, key)` | `{ ok, people: [{ id, prefs }] }`: innstillingene til dem som selv har lagret nøkkelen og har tilgang til siden, uten adresser eller navn ([beslutning 0005](docs/decisions/0005-valg-til-varslene.md)) |
+| `prefsWith(site, key, { after, limit })` | `{ ok, people: [{ id, prefs }], next }`: innstillingene til dem som selv har lagret nøkkelen og har tilgang til siden, uten adresser eller navn, høyst 500 per side sortert etter id. `next` er markøren til neste side (gis som `after`), `null` når det ikke er flere. Fire spørringer per side ([beslutning 0005](docs/decisions/0005-valg-til-varslene.md)) |
 
 `site` er `flylogg`, `vaeret`, `status` (Avansert) eller `kunnskap` (kursene, bare på app.hofstad.net). Med bare krysset
 for Kunnskap ser en elev kursene og ikke resten. `ok: false` betyr at Konto ikke kunne svare: siden skal da

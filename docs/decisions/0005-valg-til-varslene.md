@@ -12,7 +12,8 @@ tilgang, men jobben som sender dem om kvelden har ingen innlogget person og tren
   som fortsatt har tilgang til siden. Været spør etter `fitAlert`, som bare finnes når personen har slått varselet på
   eller av.
 - Svaret har bare Konto-id-en og innstillingene på den siden: ingen adresser, navn, nivå eller andre sider.
-- Høyst 500 personer per kall. Konto tolker fortsatt ikke verdiene.
+- Høyst 500 personer per kall, side for side med markøren `next` (gis som `after`), så ingen faller utenfor når det
+  blir flere (lagt til 31.12.2026). Konto tolker fortsatt ikke verdiene.
 
 ## Konsekvenser
 - En del som vil varsle om noe annet, bruker en egen nøkkel. Personen styrer selv om nøkkelen finnes.

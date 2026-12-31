@@ -86,7 +86,8 @@ Innstillinger har «Last ned alt ditt»: alt sidene har om personen i én ZIP, l
 - `LESMEG.txt`: hva som er med og formatene, og hva som ikke kunne hentes.
 
 På app.hofstad.net kommer alle delene med. På en dels egen adresse bare den delen, fordi siden bare henter fra egen
-opprinnelse (CSP), og LESMEG.txt sier hvor resten hentes. Været og Status har ingen egne data om personen.
+opprinnelse (CSP), og LESMEG.txt sier hvor resten hentes. Været leverer varslene i nettleseren (`vaeret/varsler.json`: enhetene
+uten adressen hos push-tjenesten, og varslene for i dag og i morgen). Status og Kunnskap har ingen egne data om personen.
 
 ## Innstillinger mellom enheter
 

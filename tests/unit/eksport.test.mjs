@@ -74,7 +74,7 @@ test('collect på den samlede siden: alle delene, sporene én og én, og det som
   assert.match(les, /UFULLSTENDIG/);
   assert.match(les, /spor\/2026-06-02_b\.igc/);
   assert.match(les, /spor\/fremmed\.igc/);
-  assert.match(les, /Været lagrer ingenting om deg selv/);
+  assert.match(les, /Været har ingen varsler i nettleseren for deg/);
   assert.ok(!seen.some((u) => u.includes('annen.example.invalid')), 'ingen kall til andre opprinnelser');
   assert.ok(!seen.some((u) => u.includes('ut.txt')));
 });
@@ -86,7 +86,7 @@ test('collect på en dels egen adresse: bare den delen, og veien til resten', as
   assert.deepEqual(Object.keys(z).sort(), ['LESMEG.txt', 'konto/konto.json']);
   const les = Buffer.from(z['LESMEG.txt'][1], 'latin1').toString('utf8');
   assert.match(les, /app\.hofstad\.net\/konto\//);
-  assert.match(les, /Været lagrer ingenting/);
+  assert.match(les, /Været har ingen varsler/);
 });
 
 test('collect: uten Konto ingen fil', async () => {

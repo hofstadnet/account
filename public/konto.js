@@ -418,6 +418,14 @@ async function render() {
     // Uten innlogging eller tilgang: menyen likevel, og en vei videre
     try { const m = await import('./shell/v1/shell.js'); await m.mountShell({ part: shellPart(), root: `${BASE}/`, items: [] }); } catch { /* uten meny */ }
     const out = e.status === 401;
+    // Konto svarer ikke: samme tekst og «Prøv igjen» som på I dag og i Været (docs/like-funksjoner.md)
+    if (e.status === 503) {
+      const again = h('button', { class: 'hn-btn primary', type: 'button' }, 'Prøv igjen');
+      again.addEventListener('click', () => location.reload());
+      $('main').replaceChildren(h('h1', {}, 'Får ikke sjekket innloggingen akkurat nå'),
+        h('p', {}, 'Kontoen svarer ikke. Prøv igjen om litt.'), h('p', {}, again, ' ', h('a', { class: 'hn-btn', href: `${BASE}/` }, 'Til forsiden')));
+      return;
+    }
     $('main').replaceChildren(
       h('h1', {}, out ? 'Logg inn' : 'Ingen tilgang'),
       h('p', {}, e.status === 503 ? 'Kan ikke sjekke tilgangen akkurat nå. Prøv igjen om litt.'

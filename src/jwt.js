@@ -5,8 +5,9 @@
 // fra Access i hodet Cf-Access-Jwt-Assertion. Sidene sender forespørselen videre som den er, så hodet følger med.
 //
 // Signaturen sjekkes mot nøklene til teamet (ACCESS_TEAM_DOMAIN), og utsteder (iss), utløp (exp) og e-post sjekkes.
-// Mottakeren (aud) sjekker siden selv. Konto godtar alle Access-appene i teamet, fordi JWT-en uansett viser at personen
-// har logget inn med adressen, og så slipper Konto å vite om hver app. ACCESS_AUD (valgfri, komma mellom) snevrer inn.
+// Mottakeren (aud) må være en av appene i ACCESS_AUD (komma mellom): bare de Access-appene som står foran /api/konto/.
+// Mangler lista, godtas ingen JWT, så en glemt liste stenger i stedet for å åpne for alle appene i teamet
+// (beslutning 0006). Lokalt (DEV_USER) brukes ikke JWT.
 //
 // access() og checkToken() gir bare svar og endrer ingenting, så de tar fortsatt e-post og token.
 
@@ -44,6 +45,9 @@ async function keysFor(team, kid, fetcher, now) {
   return certs.keys;
 }
 
+/** Mottakerne Konto godtar (ACCESS_AUD), uten tomme. */
+export const audsOf = (env) => String(env.ACCESS_AUD || '').split(',').map((x) => x.trim()).filter(Boolean);
+
 /** E-postadressen i JWT-en fra Access (små bokstaver), eller null når den mangler eller er ugyldig. */
 export async function jwtEmail(req, env, { fetcher = fetch, now = Date.now() } = {}) {
   const team = env.ACCESS_TEAM_DOMAIN;
@@ -63,9 +67,9 @@ export async function jwtEmail(req, env, { fetcher = fetch, now = Date.now() } =
   if (!ok) return null;
   const sec = Math.floor(now / 1000);
   if (payload.iss !== `https://${team}`) return null;
-  const allowed = String(env.ACCESS_AUD || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const allowed = audsOf(env);
   const auds = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
-  if (allowed.length ? !auds.some((x) => allowed.includes(x)) : !auds.some((x) => typeof x === 'string' && x)) return null;
+  if (!allowed.length || !auds.some((x) => allowed.includes(x))) return null;
   if (typeof payload.exp !== 'number' || payload.exp < sec) return null;
   if (typeof payload.nbf === 'number' && payload.nbf > sec + 60) return null;
   return typeof payload.email === 'string' && payload.email.includes('@') ? payload.email.trim().toLowerCase() : null;

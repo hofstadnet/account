@@ -101,6 +101,7 @@ Lista over kategoriene står i `src/alerts.js`.
 | Kategori | Del | Nøkkel | Kanaler | Fra start |
 |---|---|---|---|---|
 | `favoritt`: når en favoritt kan passe i morgen | Været | `fitAlert` | Nettleseren (slås på per enhet i Flyvær), e-post (bare eieren) | Av |
+| `utstyr`: sjekk av vingen og ompakking av reserven | Flylogg | `equipAlert` | Vises i Varsler (påminnelsene fra Flylogg) | På |
 | `drift`: feil i driften, utløp og fornying (bare eieren) | Status | ingen | E-post til `ALERT_TO` | Alltid på |
 
 | Kall | Svar |

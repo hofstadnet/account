@@ -66,7 +66,11 @@ flowchart LR
 | `ownerPrefs(site)` | `{ ok, prefs }`: innstillingene til eieren på siden, for jobber uten innlogget person. Bare eieren, og bare for Været ([beslutning 0004](docs/decisions/0004-eierens-valg-til-jobbene.md)) |
 | `prefsWith(site, key, { after, limit })` | `{ ok, people: [{ id, prefs }], next }`: innstillingene til dem som selv har lagret nøkkelen og har tilgang til siden, uten adresser eller navn, høyst 500 per side sortert etter id. `next` er markøren til neste side (gis som `after`), `null` når det ikke er flere. Fire spørringer per side ([beslutning 0005](docs/decisions/0005-valg-til-varslene.md)) |
 
-`site` er `flylogg`, `vaeret`, `status` (Avansert) eller `kunnskap` (kursene, bare på app.hofstad.net). Med bare krysset
+`site` er `flylogg`, `vaeret`, `status` (Avansert) eller `kunnskap` (kursene, bare på app.hofstad.net). Den samlede
+siden (hofstadnet/app) bruker `handle()` med `site: 'app'` uten e-post: bare `/api/konto/me` og `/api/konto/prefs`
+(innstillingene til forsiden, eget rom ved siden av delenes), og bare for den som har minst én side. Tokener, eksport
+og admin gir 404 der ([beslutning 0007](docs/decisions/0007-den-samlede-siden-spor-direkte.md)). `app` er ikke en side man
+får kryss for. Med bare krysset
 for Kunnskap ser en elev kursene og ikke resten. `ok: false` betyr at Konto ikke kunne svare: siden skal da
 behandle det som ukjent, ikke som nei, og bare slippe inn eieren.
 

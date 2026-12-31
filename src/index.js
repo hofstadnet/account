@@ -3,7 +3,8 @@
 // Ingen offentlig adresse. Flylogg, Været og Status bruker Konto over service binding (entrypoint AccountApi):
 // - access(email, site): har personen tilgang til siden, og med hvilke rettigheter. Sidene husker et ja høyst 60 s.
 // - checkToken(token, site, kind): for API og MCP på sidene.
-// - handle(request, { email, site }): Konto-siden /konto/ og API-et /api/konto/ på sidene. Konto sjekker JWT-en fra
+// - handle(request, { email, site }): Konto-siden /konto/ og API-et /api/konto/ på sidene. Den samlede siden
+//   (hofstadnet/app) bruker site «app» for hvem man er og forsideoppsettet (src/http.js, beslutning 0007). Konto sjekker JWT-en fra
 //   Access i forespørselen selv (src/jwt.js) og stoler ikke på e-postadressen siden sender.
 // - ownerPrefs(site): innstillingene til eieren på siden, for jobber uten innlogget person (e-posten til eieren
 //   kvelden før i Været). Bare eieren, aldri andre personer (beslutning 0004).

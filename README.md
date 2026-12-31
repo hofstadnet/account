@@ -42,7 +42,9 @@ flowchart LR
 
 - Innloggingen gjøres av Cloudflare Access med Google, som før. Hver side sjekker JWT-en selv, og spør så Konto.
 - Konto tror ikke på e-postadressen siden sender i `handle()`. Alt under `/api/konto/` bruker bare e-posten i JWT-en fra
-  Access i forespørselen, som Konto sjekker selv mot nøklene til teamet (`ACCESS_TEAM_DOMAIN`, `src/jwt.js`). Alle
+  Access i forespørselen, som Konto sjekker selv mot nøklene til teamet (`ACCESS_TEAM_DOMAIN`, `src/jwt.js`) og bare
+  fra Access-appene i `ACCESS_AUD` i `wrangler.jsonc` ([beslutning 0006](docs/decisions/0006-konto-godtar-bare-kjente-apper.md)).
+  Lages en av appene på nytt, må den nye aud-en inn der. Alle
   Workers i kontoen kan binde seg hit, så det er dette som hindrer at en annen Worker later som den er eieren
   ([beslutning 0002](docs/decisions/0002-konto-sjekker-jwt.md)). `access()` og `checkToken()` gir bare svar.
 - Konto er eneste kilde til tilgang for Flylogg, Været, Status og Kunnskap. Ingen av dem har egne lister eller lager egne tokener

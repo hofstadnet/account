@@ -18,7 +18,8 @@ To uavhengige gjennomganger 27. og 28.12. fant to ting:
   annen adresse enn JWT-en har, gjelder ingen. Uten JWT er man ikke logget inn. Bare lokalt (`DEV_USER`) holder
   adressen fra siden.
 - Konto godtar alle Access-appene i teamet. JWT-en viser at personen har logget inn med adressen, og mottakeren (aud)
-  sjekker siden selv. `ACCESS_AUD` kan snevre inn senere.
+  sjekker siden selv. `ACCESS_AUD` kan snevre inn senere. Erstattet 31.12.2026 av beslutning 0006: bare de kjente
+  appene, og lista er påkrevd.
 - `access()` og `checkToken()` endrer ingenting og tar fortsatt e-post og token.
 - Konto er eneste kilde til tilgang. Eieren (`OWNER_EMAIL` hos siden) slipper inn når Konto ikke svarer. Status har ett
   bevisst unntak: Avansert er bare for eieren.

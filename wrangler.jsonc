@@ -11,7 +11,17 @@
   "dev": { "ip": "127.0.0.1", "port": 4345, "local_protocol": "http", "host": "localhost" },
   // Konto-siden (HTML, JS, CSS) leveres bare gjennom handle(), aldri direkte
   // Teamet i Access. Konto sjekker JWT-en i /api/konto/ selv (src/jwt.js). Ikke hemmelig: står også hos Flylogg.
-  "vars": { "ACCESS_TEAM_DOMAIN": "yellow-sun-72e5.cloudflareaccess.com", "APP_ORIGINS": "https://app.hofstad.net" },
+  // ACCESS_AUD: de eneste Access-appene Konto godtar JWT fra, de som står foran /api/konto/ (aud, ikke hemmelig). Lages en
+  // av appene på nytt (ny aud), legges den nye inn her (docs/decisions/0006-konto-godtar-bare-kjente-apper.md):
+  //   app       app.hofstad.net/api/konto og delene under app.hofstad.net (infra/ i app)
+  //   flights   flights.hofstad.net/api (infra/ i flights)
+  //   wx        wx.hofstad.net/api (infra/ i wx)
+  //   status    status.hofstad.net/api (worker/infra/ i status)
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "yellow-sun-72e5.cloudflareaccess.com",
+    "ACCESS_AUD": "d790ae82d12e6d3069dc903fb1daf34bff4975dae888226ba3b27a282e12df29,7454903d58700c2f50161eeb39f951a695058c06a0fc82a77827e96de04a2734,b20f57f61bd4a7c7551514381802ef38d718aea8eb0769f24013429e1ba6e0ee,f2268bf558c5cb0d433082906965d7d3910fed870376d3a231dd41ffb299dbf8",
+    "APP_ORIGINS": "https://app.hofstad.net"
+  },
   "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": true },
   "d1_databases": [
     { "binding": "ACCOUNT_DB", "database_name": "hofstadnet-account" }

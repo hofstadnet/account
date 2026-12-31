@@ -5,12 +5,14 @@
 // - /konto/…: skallet (HTML, JS, CSS) fra public/, med egen streng CSP.
 // - /api/konto/me, /tokens: for den innloggede.
 // - /api/konto/prefs: innstillinger som følger den innloggede mellom enheter, per side (src/prefs.js).
+// - /api/konto/varsler: varslene fra alle delene personen har, av og på (src/alerts.js).
 // - /api/konto/admin/…: bare Admin. Personer, nivåer og loggen.
 // Skriving krever JSON og samme opprinnelse. Loggene får aldri adresser, tokener eller innhold fra forespørselen.
 
 import { ensureSchema, audit, LEVEL_IDS } from './store.js';
 import { SITES, RIGHT, isEmail, lower, emailHash, emailHint, cleanSites, parseList, resolve, isOwner } from './access.js';
 import { getPrefs, setPref } from './prefs.js';
+import { listFor, setAlert } from './alerts.js';
 import { listTokens, createToken, deleteToken, DAYS, MULTI_MAX_DAYS } from './tokens.js';
 
 const SEC = {
@@ -162,6 +164,12 @@ export async function handle(req, env, who, now = Date.now()) {
       const v = req.method === 'DELETE' ? null : (await body(req)).v;
       const r = await setPref(db, me.person.id, who.site, pk[1], v, now);
       return r.error ? err(r.status, r.error) : json({ ok: true, at: r.at });
+    }
+    if (sub === '/varsler' && req.method === 'GET') return json(await listFor(db, me));
+    const vk = sub.match(/^\/varsler\/([a-z]{2,20})$/);
+    if (vk && req.method === 'PUT') {
+      const r = await setAlert(db, me, vk[1], (await body(req)).on, now);
+      return r.error ? err(r.status, r.error) : json(r);
     }
     const td = sub.match(/^\/tokens\/(t[A-Za-z0-9_-]{8,20})$/);
     if (td && req.method === 'DELETE') return (await deleteToken(db, me, td[1], now)) ? json({ ok: true }) : err(404, 'Fant ikke tokenet');

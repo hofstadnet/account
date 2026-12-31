@@ -6,7 +6,7 @@ som `/konto/` hos seg selv.
 
 Konto samler innstillingene og administrasjonen for alle delene på to sider, så ingen må lete i hver del:
 
-- **Innstillinger** (`/konto/`): kontoen og nivået (hva det har, og hva det ikke har), sidene du har, lys eller mørk visning, tokenene til API og MCP, og
+- **Innstillinger** (`/konto/`): kontoen og nivået (hva det har, og hva det ikke har), sidene du har, lys eller mørk visning, varslene fra alle delene, tokenene til API og MCP, og
   lenker til innstillingene som hører til én del (Flylogg: profil, synlighet, koblinger og eksport).
   `/konto/tokener` er en gammel adresse og viser Innstillinger ved tokenene.
 - **Admin** (`/konto/admin`, bare Admin): snarveier til administrasjonen i delene (bare for eieren, på delenes egne
@@ -92,6 +92,29 @@ Innstillinger har «Last ned alt ditt»: alt sidene har om personen i én ZIP, l
 På app.hofstad.net kommer alle delene med. På en dels egen adresse bare den delen, fordi siden bare henter fra egen
 opprinnelse (CSP), og LESMEG.txt sier hvor resten hentes. Været leverer varslene i nettleseren (`vaeret/varsler.json`: enhetene
 uten adressen hos push-tjenesten, og varslene for i dag og i morgen). Status og Kunnskap har ingen egne data om personen.
+
+## Varsler
+
+Innstillinger har «Varsler»: alle varslene fra delene personen har, på ett sted ([beslutning 0008](docs/decisions/0008-varsler-samlet-i-konto.md)).
+Lista over kategoriene står i `src/alerts.js`.
+
+| Kategori | Del | Nøkkel | Kanaler | Fra start |
+|---|---|---|---|---|
+| `favoritt`: når en favoritt kan passe i morgen | Været | `fitAlert` | Nettleseren (slås på per enhet i Flyvær), e-post (bare eieren) | Av |
+| `drift`: feil i driften, utløp og fornying (bare eieren) | Status | ingen | E-post til `ALERT_TO` | Alltid på |
+
+| Kall | Svar |
+|---|---|
+| `GET /api/konto/varsler` | `{ ok, categories: [{ id, site, title, about, channels: [{ id, label, note }], on, at, fixed, sends, href, settings }] }` |
+| `PUT /api/konto/varsler/<id>` med `{ "on": true }` | `{ ok, on, at }`. Skriver bare `on` i delens innstilling (`prefs`), resten blir stående |
+
+- Bryteren skriver i innstillingene til delen (som `PUT /api/konto/prefs/fitAlert` fra Været), så jobbene i delen ser
+  valget med `prefsWith` uten endringer. Konto lagrer ingenting nytt. `at` er når valget sist ble endret.
+- Det som sender noe, er av til personen slår det på. Det som bare vises, er på til det slås av.
+- Det som er aktuelt nå, og antall enheter med varsler i nettleseren, henter siden fra delene (`api/produkt/v1/varsler`,
+  kontrakten i hofstadnet/app `docs/produkt.md`), forfalt først (`public/varsler.js`). Bare fra samme opprinnelse: alle
+  delene på app.hofstad.net, ellers delen man står i.
+- En ny kategori legges inn i `src/alerts.js` i samme omgang som delen kan sende eller vise den.
 
 ## Innstillinger mellom enheter
 

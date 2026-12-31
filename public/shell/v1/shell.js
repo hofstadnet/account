@@ -575,6 +575,25 @@ function listenEsc() {
   });
 }
 
+/** «Hopp til innholdet» først på siden, når siden ikke har sin egen. Hoppet flytter fokus uten å endre adressen, så
+ *  sider som bruker #/… til sidene (Flylogg) ikke bytter side. Målet er den synlige main. */
+export function skipLink(doc = document) {
+  if (doc.querySelector('a.skip, a.hn-skip')) return null;
+  const visible = () => [...doc.querySelectorAll('main, [role="main"]')].find((m) => m.getClientRects().length);
+  const target = visible();
+  if (target && !target.id) target.id = 'hn-innhold';
+  const a = doc.createElement('a'); a.className = 'hn-skip'; a.href = `#${target?.id || 'hn-innhold'}`; a.textContent = 'Hopp til innholdet';
+  a.addEventListener('click', (e) => {
+    const main = visible();
+    if (!main) return;
+    e.preventDefault();
+    if (!main.hasAttribute('tabindex')) { main.tabIndex = -1; main.classList.add('hn-skip-to'); }
+    main.focus({ preventScroll: true }); main.scrollIntoView({ block: 'start' });
+  });
+  doc.body.prepend(a);
+  return a;
+}
+
 let shellListening = false;
 let sheetClose = () => {};
 
@@ -617,6 +636,7 @@ export async function mountShell(opts = {}) {
   if (top) topbar(top, { ...base, me: early, pending });
   side(early ? wantsSide(early) : (!app && items.length > 0) || (pending && (app || opts.side === true)), early, pending);
   document.body.classList.add('hn-shell');
+  skipLink();
   listenEsc();
   if (appRoot) listenSearch();
   if (!shellListening) {

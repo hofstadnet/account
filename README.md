@@ -232,6 +232,9 @@ og røyktesten i hofstadnet/operations (`crosscheck.json`) passer på at kopiene
   (`powershell -ExecutionPolicy Bypass -File scripts\setup.ps1`), og tilbyr å publisere. Med `-Backup` lager det også
   bøtta `account-backup` og gir lesetokenet for kopien utenfor Cloudflare lov til å lese den. Publiseringen trenger
   ingen rettigheter på bøtta, men den må finnes før første publisering med sikkerhetskopien.
+- Publiseringen fra `main` ([ci.yml](.github/workflows/ci.yml)) noterer versjonen som kjører, og `scripts/smoke.sh`
+  sjekker etterpå at fellespakken kommer gjennom delene på app.hofstad.net med innhold, og at Access stopper
+  `/api/konto/me`. Feiler den, går Workeren tilbake til versjonen fra før, og jobben feiler.
 - Innstillingene står i `github.json` i [hofstadnet/operations](https://github.com/hofstadnet/operations).
 
 ## Sikkerhet

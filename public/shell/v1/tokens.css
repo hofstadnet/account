@@ -25,6 +25,8 @@
   --body: "Inter", "Segoe UI Variable Text", system-ui, -apple-system, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
   --hn-top-h: 56px; --hn-side-w: 248px; --hn-bottom-h: 64px;
+  /* Største bredde på innholdet i delene (main), lik på alle sider. Forsiden (I dag) er et brett med widgeter og går bredere. */
+  --hn-max: 1480px;
   /* Bakgrunnen fra forsiden til Flylogg: svak glød øverst i mørk, flat i lys */
   --hn-backdrop: radial-gradient(120% 60% at 50% -10%, #14303F, transparent 60%), linear-gradient(180deg, var(--bg-2), var(--bg) 420px);
   /* Gløden på boksene med tall (.hn-glow), samme som rekordene i Flylogg */

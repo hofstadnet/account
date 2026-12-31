@@ -56,6 +56,12 @@ export async function ownerPrefs(env, site) {
 export const MAX_PEOPLE = 500;
 
 /**
+ * Hva prefsWith kan gi ut: per side nøklene som kan spørres etter (key) og nøklene som tas med i svaret (keys). Alt
+ * annet gir { ok: false }. Bindingen sier ikke hvem som spør, så lista holder svaret til det jobbene trenger.
+ */
+export const PREFS_WITH = { vaeret: { key: ['fitAlert'], keys: ['fitAlert', 'favorites'] } };
+
+/**
  * Innstillingene på siden til alle som har nøkkelen key der og fortsatt har tilgang til siden: { ok, people: [{ id,
  * prefs }], next }, for jobber uten innlogget person (varsler i nettleseren kvelden før i Været, beslutning 0005). Bare
  * personer som selv har lagret nøkkelen. Gir ingen adresser, navn eller nivå. Kaster aldri.
@@ -65,7 +71,8 @@ export const MAX_PEOPLE = 500;
  * flere per person (Codex F16).
  */
 export async function prefsWith(env, site, key, { after = '', limit = MAX_PEOPLE } = {}) {
-  if (!SITES.includes(site) || !KEY.test(String(key))) return { ok: false, people: [], next: null };
+  const allow = Object.hasOwn(PREFS_WITH, site) ? PREFS_WITH[site] : null;
+  if (!SITES.includes(site) || !KEY.test(String(key)) || !allow?.key.includes(key)) return { ok: false, people: [], next: null };
   const n = Math.min(Math.max(1, Math.floor(Number(limit)) || MAX_PEOPLE), MAX_PEOPLE);
   const from = typeof after === 'string' ? after.slice(0, 64) : '';
   try {
@@ -84,6 +91,7 @@ export async function prefsWith(env, site, key, { after = '', limit = MAX_PEOPLE
     for (const g of gr.results) (grants.get(g.person_id) || grants.set(g.person_id, []).get(g.person_id)).push(g);
     for (const r of pr.results) {
       const o = prefs.get(r.person_id) || prefs.set(r.person_id, {}).get(r.person_id);
+      if (!allow.keys.includes(r.k)) continue;
       try { o[r.k] = { v: JSON.parse(r.v), at: r.updated_at }; } catch { /* hoppes over */ }
     }
     const people = [];

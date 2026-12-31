@@ -280,6 +280,13 @@ test('prefsWith gir valgene til dem som har lagret nøkkelen og fortsatt har til
   assert.ok(!r.people.some((p) => p.id === kari));
   assert.equal((await prefsWith(e, 'ukjent', 'fitAlert')).ok, false);
   assert.equal((await prefsWith(e, 'vaeret', '../x')).ok, false);
+  // Bare nøklene i PREFS_WITH: andre nøkler og andre sider gir ingenting, og svaret har bare nøklene jobben trenger
+  await put('ola@example.invalid', 'flyvaerArea', { id: 'x' });
+  assert.equal((await prefsWith(e, 'vaeret', 'favorites')).ok, false);
+  assert.equal((await prefsWith(e, 'flylogg', 'fitAlert')).ok, false);
+  assert.equal((await prefsWith(e, 'vaeret', 'constructor')).ok, false);
+  const o2 = (await prefsWith(e, 'vaeret', 'fitAlert')).people.find((p) => p.id === ola);
+  assert.deepEqual(Object.keys(o2.prefs).sort(), ['favorites', 'fitAlert']);
   assert.equal((await prefsWith({ ...e, ACCOUNT_DB: null }, 'vaeret', 'fitAlert')).ok, false);
   // Side for side med markøren: alle kommer med, hver én gang (Codex F16: før stoppet lista ved 500)
   const seen = [];

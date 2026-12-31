@@ -209,6 +209,10 @@ Slik tar en del pakken i bruk (Status gjorde det først):
   - `.hn-crumbs` gir brødsmuler over overskriften, med › mellom leddene.
   - `.hn-empty` for en tom liste, med valgfri knapp.
   - Knappene i «Del bilde» (`.snap-acts .chip-btn`) er stilt her, så de ser like ut i Flylogg, Været og Status.
+- «Hopp til innholdet» er første stopp med tastaturet på alle sider, synlig bare med fokus. Har siden sin egen lenke
+  (`a.skip`), brukes den. Hoppet flytter fokus til den synlige `<main>` uten å endre adressen, så `#/…` i Flylogg står.
+- Lesbarhet: ingen tekst i menyen under 11 px (gruppenavn 11,5 px, bunnmenyen 12 px) og ingen gjennomsiktighet på
+  tekst, så den kan leses i sollys. Fargeparene i `tokens.css` har minst 4,5:1 i både lys og mørk.
 - Sidebytte under app (samme opphav) bruker view transitions i nettleseren: menyen står stille, og bare innholdet tones.
   Uten støtte, eller med redusert bevegelse, byttes siden som før.
 

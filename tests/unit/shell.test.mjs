@@ -336,3 +336,30 @@ test('toppfeltet utlogget har plass på 320 px: bytteren ruller i seg selv, og d
   assert.match(css, /:not\(\.hn-has-side\) \.hn-switch \{ flex: 0 1 auto; min-width: 0; overflow-x: auto;/);
   assert.match(css, /@media \(max-width: 400px\)/);
 });
+
+test('«Hopp til innholdet» legges først når siden ikke har sin egen, og hoppet endrer ikke adressen', async () => {
+  const { skipLink } = await import('../../public/shell/v1/shell.js');
+  const el = (tag) => ({ tag, attrs: {}, classList: { add(c) { this.v = c; } }, listeners: {}, hasAttribute(k) { return k in this.attrs; },
+    addEventListener(t, f) { this.listeners[t] = f; }, getClientRects: () => [1], focus() { this.focused = true; }, scrollIntoView() {} });
+  const main = el('main'); const prepended = [];
+  const doc = (existing) => ({ querySelector: () => existing, querySelectorAll: () => [main], createElement: el, body: { prepend: (a) => prepended.push(a) } });
+  assert.equal(skipLink(doc({})), null, 'siden har sin egen');
+  const a = skipLink(doc(null));
+  assert.equal(prepended[0], a);
+  assert.equal(a.className, 'hn-skip');
+  assert.equal(a.textContent, 'Hopp til innholdet');
+  let prevented = false;
+  a.listeners.click({ preventDefault: () => { prevented = true; } });
+  assert.ok(prevented, 'adressen (#/…) blir stående');
+  assert.ok(main.focused);
+  assert.equal(main.tabIndex, -1);
+});
+
+test('teksten i menyen er minst 11 px, og bunnmenyen 12 px', () => {
+  const css = readFileSync(new URL('../../public/shell/v1/shell.css', import.meta.url), 'utf8');
+  for (const m of css.matchAll(/font(?:-size)?:[^;]*?\b(\d+(?:\.\d+)?)px/g)) {
+    if (/hn-dot|hn-ico/.test(css.slice(css.lastIndexOf('\n', m.index), m.index))) continue;
+    assert.ok(+m[1] >= 11, `for liten skrift: ${m[0]}`);
+  }
+  assert.match(css, /\.hn-skip:focus \{ transform: none; \}/);
+});

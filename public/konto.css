@@ -1,7 +1,7 @@
 /* Konto-siden. Farger, skrift, meny og kort kommer fra fellespakken (shell/v1/tokens.css og shell.css). */
 *{box-sizing:border-box;min-width:0}
 body{overflow-x:clip}
-main{max-width:1100px;padding:32px clamp(16px,4vw,40px) 80px}
+main{max-width:var(--hn-max,1480px);padding:32px clamp(16px,4vw,40px) 80px}
 h1{margin:8px 0 6px}h2{margin:0 0 10px}
 .note{font-size:var(--fs-sm);color:var(--soft)}.err{color:var(--bad)}
 .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));margin-top:16px}
@@ -25,7 +25,7 @@ label.check{flex-direction:row;align-items:center;gap:8px}
 .links{list-style:none;margin:0;padding:0;display:grid;gap:4px 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
 .links li{padding:8px 0;border-bottom:1px solid var(--rule)}.links a{text-decoration:none;color:var(--ink)}.links a:hover strong{text-decoration:underline}
 .links .part{font-size:12px;font-weight:600;color:var(--soft);text-transform:uppercase;letter-spacing:.04em}
-.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button[aria-pressed=true]{background:var(--primary);color:var(--on-primary);border-color:transparent}
+.seg{display:inline-flex;flex-wrap:wrap}
 .tok{margin-top:24px}.tok>h2{margin:0}
 
 /* iOS zoomer inn når et felt med skrift under 16 px får fokus. På berøringsskjermer har feltene derfor minst 16 px.

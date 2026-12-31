@@ -201,6 +201,14 @@ Slik tar en del pakken i bruk (Status gjorde det først):
   glemmer det.
 - `hn-fold` på `<details>` gir en boks som foldes sammen, med pil som dreies når den åpnes. Brukes for detaljer under
   et svar (Bruk og kostnad i Status), så alle delene folder likt.
+- Felles byggeklosser, så like valg ser like ut på alle sidene (oversikten over avvikene står i
+  [docs/like-funksjoner.md](docs/like-funksjoner.md)):
+  - `--hn-max` (1480 px) er største bredde på innholdet i delene. Forsiden «I dag» er et brett og går bredere.
+  - `.seg` (knapperad med ett valg på: periode, hvem sine turer, visning) får formen og høyden (40 px) herfra.
+    Valgt knapp har `aria-pressed="true"`, `class="on"` eller `aria-selected="true"`. Delene styrer bare plasseringen.
+  - `.hn-crumbs` gir brødsmuler over overskriften, med › mellom leddene.
+  - `.hn-empty` for en tom liste, med valgfri knapp.
+  - Knappene i «Del bilde» (`.snap-acts .chip-btn`) er stilt her, så de ser like ut i Flylogg, Været og Status.
 - «Hopp til innholdet» er første stopp med tastaturet på alle sider, synlig bare med fokus. Har siden sin egen lenke
   (`a.skip`), brukes den. Hoppet flytter fokus til den synlige `<main>` uten å endre adressen, så `#/…` i Flylogg står.
 - Lesbarhet: ingen tekst i menyen under 11 px (gruppenavn 11,5 px, bunnmenyen 12 px) og ingen gjennomsiktighet på

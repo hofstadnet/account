@@ -297,7 +297,32 @@ details.hn-fold > :last-child { margin-bottom: 16px; }
 /* Del som bilde (share.js): status og knappene for kopi, deling, nedlasting og GIF */
 .snap-status { margin: 8px 0; min-height: 1.4em; }
 .snap-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+.snap-acts .chip-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--rule); border-radius: 999px;
+  background: var(--surface); color: var(--text); font: 600 14px/1.2 var(--body); cursor: pointer; white-space: nowrap; }
+.snap-acts .chip-btn:hover { background: var(--surface-3); color: var(--ink); }
+.snap-acts .chip-btn:focus-visible { outline: 2px solid var(--focus, var(--link)); outline-offset: 2px; }
 .snap-acts .snap-alt { border-style: dashed; }
+
+/* Knapperad der ett valg er på (<div class="seg" role="group" aria-label="…"><button aria-pressed>): periode, hvem sine
+   turer, visning. Samme form som i Flylogg, med 40 px høye knapper. Valgt knapp har aria-pressed="true" (eller class
+   «on», eller aria-selected for faner). Delene bestemmer bare plasseringen (bredde, flex). */
+body.hn .seg { gap: 2px; background: var(--surface-3); padding: 3px; border-radius: 10px; }
+body.hn .seg > button { min-height: 40px; border: 0; border-radius: 8px; background: transparent; color: var(--soft); font: 600 var(--fs-sm)/1.2 var(--body);
+  padding: 0 12px; cursor: pointer; white-space: nowrap; box-shadow: none; }
+body.hn .seg > button:hover { color: var(--ink); }
+body.hn .seg > button[aria-pressed="true"], body.hn .seg > button.on, body.hn .seg > button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+body.hn .seg > button:focus-visible { outline: 2px solid var(--focus, var(--link)); outline-offset: 1px; }
+
+/* Brødsmuler over overskriften (<nav class="hn-crumbs" aria-label="Du er her"><a>Flysteder</a><span>Norge</span></nav>):
+   samme på stedssidene i Flylogg og stasjonssidene i Været. Skillet › kommer fra stilen. */
+.hn-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; margin: 0 0 6px; font-size: var(--fs-sm); color: var(--soft); }
+.hn-crumbs > * + *::before { content: '›'; margin-right: 6px; color: var(--soft); }
+.hn-crumbs a { display: inline-flex; align-items: center; min-height: 32px; color: var(--link); font-weight: 600; text-decoration: none; }
+.hn-crumbs a:hover { text-decoration: underline; }
+
+/* Tom side, henter og feil: samme utseende overalt. <p class="hn-empty">Ingen turer ennå.</p> med valgfri knapp etter. */
+.hn-empty { margin: 12px 0; padding: 22px 16px; text-align: center; color: var(--soft); }
+.hn-empty .hn-btn, .hn-empty button { margin-top: 10px; }
 
 /* «Hopp til innholdet»: første stopp med tastaturet på alle sider, synlig bare med fokus (shell.js skipLink) */
 .hn-skip { position: fixed; left: 8px; top: 8px; z-index: 1000; transform: translateY(-200%); padding: 10px 14px; border-radius: 10px;

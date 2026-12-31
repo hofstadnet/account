@@ -141,6 +141,10 @@ Slik tar en del pakken i bruk (Status gjorde det først):
 - Last `shell.js` med dynamisk import og sjekk at `mountShell` finnes, for siden gir `export {}` når Konto svikter, og
   da ville en statisk import stoppe hele modulen:
   `import('./konto/shell/v1/shell.js').then((m) => m.mountShell?.({ part, items, health })).catch(() => {})`.
+- Slår siden opp personen selv (som forsiden på app), gir den svaret til menyen med `me`: et løfte om
+  `{ me, known }`, der `known: false` betyr at innloggingen er ukjent (feil, for mange kall, tidsavbrudd). Da spørres
+  Konto én gang, og siden og menyen er alltid enige. Ved ukjent innlogging blir det som står, stående (siste svar i
+  fanen eller den ventende menyen): «Logg inn» tegnes ikke over innhold siden alt viser. Uten `me` spør menyen selv.
 - Menypunktene er `{ id, label, href, icon, group, primary }` (som `api/produkt/v1/meny`): høyst 14, `icon` er et navn
   fra `icons.js`, `group` er overskriften (høyst 30 tegn), og punkter uten `group` står øverst uten overskrift. Ett punkt
   kan ha `primary`. Punkter med `tab: true` står i bunnmenyen på mobil (høyst tre, ellers de første). Siden skal ikke i tillegg ha en fanerad med de samme valgene.
@@ -156,7 +160,8 @@ Slik tar en del pakken i bruk (Status gjorde det først):
   fortsatt innlogging.
 - Utlogget (Konto kjenner ikke personen, eller delen gir ingen menypunkter) vises bare toppfeltet: merket, bytteren med
   alle tre delene, tema og «Logg inn» til høyre. Ingen sidemeny og ingen bunnmeny. Sidemenyen kommer når innloggingen
-  er bekreftet (`body.hn-has-side`). På mobil viser bytteren da bare logoene.
+  er bekreftet (`body.hn-has-side`). På mobil viser bytteren da bare logoene, og under 400 px blir toppfeltet tettere.
+  Får ikke alt plass (stor tekst, zoom), ruller bytteren i seg selv, aldri hele siden (ingen vannrett rulling ved 320 px).
 - Mens svaret fra Konto er på vei: står hintet `hn_innlogget=1` (sso.js i delene, og menyen setter det selv når Konto
   kjenner personen), tegnes menyen som for en innlogget, med tom plass der Konto-knappen og kortet nederst kommer, aldri
   «Logg inn» eller «Ikke innlogget». Siste svar (navn, nivå, admin og deler) huskes i fanen (`sessionStorage` `hn.me`)

@@ -137,13 +137,25 @@ export function lastPart(appRoot, store = globalThis.sessionStorage) {
   } catch { return null; }
 }
 
+// Svaret om personen: { me, known }. known er false når innloggingen er ukjent (feil, for mange kall, tidsavbrudd), og
+// da tegnes ikke «Logg inn» på nytt over en side som allerede viser innhold. 401, 403 og videresending til innloggingen
+// er kjente svar: ikke innlogget, eller uten tilgang.
 async function loadMe(root) {
   try {
     const r = await fetch(new URL('api/konto/me', root), { credentials: 'same-origin', redirect: 'manual', headers: { Accept: 'application/json' } });
-    if (!r.ok) return null;
+    if (r.type === 'opaqueredirect' || r.status === 401 || r.status === 403) return { me: null, known: true };
+    if (!r.ok) return { me: null, known: false };
     const me = await r.json();
-    return me?.ok ? me : null;
-  } catch { return null; }
+    return me?.ok ? { me, known: true } : { me: null, known: false };
+  } catch { return { me: null, known: false }; }
+}
+/** Svaret siden selv har hentet (opts.me), i samme form som loadMe. Siden og menyen bruker da samme svar. */
+export async function sharedMe(given) {
+  try {
+    const v = await given;
+    if (!v || typeof v !== 'object') return { me: null, known: false };
+    return { me: v.me?.ok ? v.me : null, known: v.known !== false };
+  } catch { return { me: null, known: false }; }
 }
 
 function topbar(el, { part, app, root, appRoot, me, health, pending, last }) {
@@ -613,8 +625,14 @@ export async function mountShell(opts = {}) {
     window.addEventListener('hashchange', () => { sync(); sheetClose(); });
     window.addEventListener('popstate', () => { sync(); sheetClose(); });
   }
-  const me = await loadMe(root);
-  rememberMe(me);
+  // Siden kan dele sitt eget oppslag (opts.me, et løfte om { me, known }), så forsiden og menyen alltid er enige og
+  // personen bare slås opp én gang. Ellers spør menyen selv.
+  const got = opts.me ? await sharedMe(opts.me) : await loadMe(root);
+  // Ukjent innlogging: det som står, blir stående (siste svar i fanen eller den ventende menyen), og «Logg inn» tegnes
+  // ikke over innhold siden alt viser. Uten noe å stå på, ingen søk.
+  if (!got.known && !early) { searchCtx = null; return { me: null, known: false }; }
+  const me = got.known ? got.me : early;
+  if (got.known) rememberMe(me);
   if (me) setHint();
   // Tegnes på nytt bare når svaret er annerledes enn det som står, så menyen ikke blinker
   const same = early && me && JSON.stringify(slimMe(me)) === JSON.stringify(early);
@@ -640,5 +658,5 @@ export async function mountShell(opts = {}) {
     const q = (new URLSearchParams(location.search).get('q') || '').trim();
     if (q) openSearch(q);
   }
-  return { me };
+  return { me, known: got.known };
 }

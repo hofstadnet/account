@@ -319,3 +319,20 @@ test('under app: delene er kategorier med sidene sine, og foldingen huskes', asy
   const src = readFileSync(new URL('../../public/shell/v1/shell.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /partPicker|partSwitch/, 'ingen velger eller bryter lenger');
 });
+
+test('svaret siden deler med menyen (opts.me): ukjent innlogging blir aldri «Logg inn»', async () => {
+  const { sharedMe } = await import('../../public/shell/v1/shell.js');
+  const me = { ok: true, name: 'Prøve', sites: ['vaeret'] };
+  assert.deepEqual(await sharedMe(Promise.resolve({ me, known: true })), { me, known: true });
+  assert.deepEqual(await sharedMe({ me: null, known: true }), { me: null, known: true });
+  assert.deepEqual(await sharedMe({ me: null, known: false }), { me: null, known: false });
+  assert.deepEqual(await sharedMe({ me: { ok: false }, known: true }), { me: null, known: true });
+  assert.deepEqual(await sharedMe(Promise.reject(new Error('nede'))), { me: null, known: false });
+  assert.deepEqual(await sharedMe(null), { me: null, known: false });
+});
+
+test('toppfeltet utlogget har plass på 320 px: bytteren ruller i seg selv, og de minste mobilene får tettere felt', () => {
+  const css = readFileSync(new URL('../../public/shell/v1/shell.css', import.meta.url), 'utf8');
+  assert.match(css, /:not\(\.hn-has-side\) \.hn-switch \{ flex: 0 1 auto; min-width: 0; overflow-x: auto;/);
+  assert.match(css, /@media \(max-width: 400px\)/);
+});

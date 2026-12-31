@@ -251,6 +251,18 @@ body.hn .hn-feature > p { font-size: var(--fs-base); line-height: 1.5; color: va
   body.hn-shell:not(.hn-has-side) .hn-switch-a > span:not(.hn-logo) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   body.hn-shell:not(.hn-has-side) .hn-brand-t, body.hn-shell:not(.hn-has-side) .hn-top .hn-dot { display: none; }
   body.hn-shell:not(.hn-has-side) .hn-login-btn { padding: 0 12px; }
+  /* Bytteren gir seg først når plassen ikke strekker til (stor tekst, zoom): den ruller i seg selv, aldri hele siden */
+  body.hn-shell:not(.hn-has-side) .hn-switch { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  body.hn-shell:not(.hn-has-side) .hn-switch-a { flex: none; }
+}
+/* De minste mobilene (320–400 px): tettere toppfelt, så merket, delene, tema og Logg inn får plass uten vannrett rulling */
+@media (max-width: 400px) {
+  body.hn-shell:not(.hn-has-side) .hn-top-in { gap: 6px; padding: 0 8px; }
+  body.hn-shell:not(.hn-has-side) .hn-switch { gap: 2px; padding: 3px; margin-left: 0; }
+  body.hn-shell:not(.hn-has-side) .hn-switch-a { padding: 2px; }
+  body.hn-shell:not(.hn-has-side) .hn-switch-a .hn-logo { width: 24px; height: 24px; }
+  body.hn-shell:not(.hn-has-side) .hn-round { width: 34px; height: 34px; }
+  body.hn-shell:not(.hn-has-side) .hn-login-btn { min-height: 34px; padding: 0 10px; }
 }
 
 /* iOS zoomer inn når et felt med skrift under 16 px får fokus. På berøringsskjermer har feltene derfor minst 16 px.

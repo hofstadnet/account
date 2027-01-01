@@ -235,6 +235,11 @@ test('klubbturene i Flylogg er en egen rettighet som Admin får og VIP har som u
   assert.ok(effective({ id: 'admin', rights: ['*'] }, []).rights.includes('clubflights'));
   assert.ok(DEFAULT_LEVELS.find((l) => l.id === 'vip').rights.includes('clubflights'));
   assert.ok(!DEFAULT_LEVELS.find((l) => l.id === 'premium').rights.includes('clubflights'));
+  // Spør om turene i Flylogg: VIP og Admin
+  assert.ok(RIGHT.test('ask'));
+  assert.ok(effective({ id: 'admin', rights: ['*'] }, []).rights.includes('ask'));
+  assert.ok(DEFAULT_LEVELS.find((l) => l.id === 'vip').rights.includes('ask'));
+  assert.ok(!DEFAULT_LEVELS.find((l) => l.id === 'premium').rights.includes('ask'));
 });
 
 test('ownerPrefs gir bare valgene til eieren, for jobber uten innlogget person', async () => {

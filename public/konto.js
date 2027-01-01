@@ -21,7 +21,7 @@ const SITES = {
 };
 const RIGHTS = {
   'history:all': 'All historikk', 'forecast:all': 'Varsel alle dager', thermal: 'Termikk', api: 'API-token',
-  mcp: 'MCP', private: 'Private stasjoner', webcam: 'Webkamera', clubflights: 'Klubbturene i Flylogg',
+  mcp: 'MCP', private: 'Private stasjoner', webcam: 'Webkamera', clubflights: 'Klubbturene i Flylogg', ask: 'Spør om turene i Flylogg (KI)',
 };
 const LEVELS = ['basic', 'premium', 'vip', 'admin'];
 /** Rettighetene i lista over som personen ikke har (tom for Admin). */

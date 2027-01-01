@@ -1,6 +1,7 @@
 // «Meld fra»: lagring, grenser, Admin-lista og rydding. Oppdiktede adresser på example.invalid.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { fakeD1 } from '../support/d1.mjs';
 import { handle } from '../../src/http.js';
 import { cleanUrl, parseImage, cleanReports, PER_DAY, IMAGE_DAYS, REPORT_DAYS } from '../../src/reports.js';
@@ -18,7 +19,13 @@ const call = async (e, email, path, opts = {}) => {
   return { status: r.status, body: r.headers.get('Content-Type')?.includes('json') ? await r.json() : r, headers: r.headers };
 };
 // En liten JPEG (bare starten betyr noe for sjekken) som data-adresse, fylt opp til ønsket størrelse
-const jpeg = (pad = 100) => `data:image/jpeg;base64,${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(pad, 7)]).toString('base64')}`;
+// Et ekte, lite bilde (tests/fixtures/metaclean), fylt opp med kommentarer til ønsket størrelse. Kommentarene vaskes bort.
+const FIX = readFileSync(new URL('../fixtures/metaclean/test.jpg', import.meta.url));
+const jpeg = (pad = 100) => {
+  const parts = [FIX.subarray(0, 2)];
+  for (let left = pad; left > 0; left -= 60000) { const n = Math.min(60000, left); parts.push(Buffer.from([0xff, 0xfe, (n + 2) >> 8, (n + 2) & 0xff]), Buffer.alloc(n, 7)); }
+  return `data:image/jpeg;base64,${Buffer.concat([...parts, FIX.subarray(2)]).toString('base64')}`;
+};
 
 async function withOla(e) {
   const r = await call(e, OWNER, '/api/konto/admin/people', { method: 'POST', body: { email: OLA, name: 'Ola', level: 'basic', sites: ['flylogg'] } });
@@ -71,7 +78,11 @@ test('meldingen må ha tekst, bildet må være JPEG eller PNG, og det er en gren
   assert.equal((await call(e, OLA, '/api/konto/meld', { method: 'POST', body: { text: 'x', image: 'data:image/svg+xml;base64,PHN2Zz4=' } })).status, 400);
   assert.equal(parseImage(null), null);
   assert.equal(parseImage(jpeg()).type, 'image/jpeg');
-  assert.ok(parseImage(`data:image/png;base64,${Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2]).toString('base64')}`).type === 'image/png');
+  assert.ok(parseImage(`data:image/png;base64,${readFileSync(new URL('../fixtures/metaclean/test.png', import.meta.url)).toString('base64')}`).type === 'image/png');
+  // Bare starten av en JPEG er ikke et bilde
+  assert.ok(parseImage(`data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 1, 2]).toString('base64')}`).error);
+  // Det som lagres, er vasket
+  assert.ok(!Buffer.from(parseImage(jpeg()).data).includes('Test Fotograf'));
   // Ukjent type blir «annet», og teksten kappes
   const r = await call(e, OLA, '/api/konto/meld', { method: 'POST', body: { text: 'a'.repeat(5000), kind: 'tull' } });
   assert.equal(r.status, 200);

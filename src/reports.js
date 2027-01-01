@@ -8,7 +8,9 @@
 // Tabellene (D1): reports (meldingen) og report_images (skjermbildet som JPEG eller PNG, høyst MAX_IMAGE). Skjermbildene
 // slettes etter IMAGE_DAYS dager, meldingene etter REPORT_DAYS dager, og alt når personen fjernes. Ikke med i
 // sikkerhetskopien: meldingene er arbeidslister, ikke data personen trenger tilbake.
-// Loggene får aldri teksten, adressen eller bildet.
+// Loggene får aldri teksten, adressen eller bildet. Skjermbildet lagres uten metadata (src/metaclean.js).
+
+import { cleanImage } from './metaclean.js';
 
 export const KINDS = ['feil', 'forslag', 'annet'];
 export const STATUSES = ['ny', 'sett', 'løst'];
@@ -45,7 +47,10 @@ export function cleanUrl(v) {
 
 const b64bytes = (s) => { const bin = atob(s); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; };
 
-/** Skjermbildet fra data-adressen: bare JPEG og PNG, sjekket på de første bytene. null uten bilde, { error } ved feil. */
+/**
+ * Skjermbildet fra data-adressen: bare JPEG og PNG, sjekket på de første bytene og vasket for metadata
+ * (src/metaclean.js), selv om nettleseren tegner det selv. null uten bilde, { error } ved feil.
+ */
 export function parseImage(v) {
   if (v == null || v === '') return null;
   const m = /^data:(image\/(?:jpeg|png));base64,([A-Za-z0-9+/]+={0,2})$/.exec(String(v));
@@ -56,7 +61,9 @@ export function parseImage(v) {
   const jpeg = data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff;
   const png = data[0] === 0x89 && data[1] === 0x50 && data[2] === 0x4e && data[3] === 0x47;
   if (!(m[1] === 'image/jpeg' ? jpeg : png)) return { error: 'Skjermbildet har feil form' };
-  return { type: m[1], data };
+  const clean = cleanImage(data);
+  if (!clean || clean.type !== m[1]) return { error: 'Skjermbildet har feil form' };
+  return { type: m[1], data: clean.bytes };
 }
 
 /** Lagrer en melding fra den innloggede. Gir { ok, id } eller { error, status }. */

@@ -128,7 +128,8 @@ av det som vises, som personen ser før sending og kan ta bort ([beslutning 0009
   nettleserbeskrivelse («Safari på iOS»), aldri hele nettleserstrengen. Vinduet viser alt dette under «Dette sendes med».
 - Skjermbildet tegnes i nettleseren fra siden (`report.js`), så det kan se enklere ut enn skjermen. Det kan vise navn og
   turer til andre, og vinduet sier det. Private stasjoner (`data-snap-skip`) er ikke med.
-- Lagres i tabellene `reports` og `report_images` (JPEG eller PNG, sjekket på de første bytene, høyst ca. 1 MB).
+- Lagres i tabellene `reports` og `report_images` (JPEG eller PNG, sjekket på de første bytene, høyst ca. 1 MB, og
+  vasket for metadata med `src/metaclean.js`, se [beslutning 0010](docs/decisions/0010-bilder-uten-metadata.md)).
   Høyst 20 meldinger per person per døgn. Skjermbildene slettes etter 90 dager og meldingene etter ett år i ryddingen
   kl. 03 UTC, og alt når personen fjernes. Ikke med i sikkerhetskopien. Egne meldinger (uten bildet) er med i «Last ned alt ditt».
 - Bare Admin leser dem: Konto › Admin › Meldinger, nyeste først, med Nye/Sett/Løst og Slett. Admin-knappen i menyen

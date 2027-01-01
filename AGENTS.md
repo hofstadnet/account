@@ -34,6 +34,6 @@ Været og Status. Ingen egen adresse: sidene bruker den over service binding (RP
 - Logger har aldri adresser, tokener, IP, nettleserinfo eller innhold fra forespørselen.
 - Konto-siden har streng CSP og Trusted Types: ingen innebygd kode, ingen style-attributter, ingen HTML fra tekst.
 - Endringer i RPC-svarene oppdateres i README.md og i Flylogg, Været og Status i samme omgang.
-- Personvernet står på den felles personvernsiden (`src/i18n/nb.ts` og `src/i18n/en.ts` i hofstadnet-web). Endres det
+- Personvernet står på personvernsiden til appen (`src/personvern-tekst.js` i hofstadnet/app). Endres det
   som lagres, lages en pull request der samtidig.
 - Valg som binder tjenesten for lengre tid, får et beslutningsnotat i [docs/decisions/](docs/decisions/).

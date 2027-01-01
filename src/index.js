@@ -21,6 +21,7 @@ import { ownerPrefs, prefsWith } from './prefs.js';
 import { verifiedWho } from './jwt.js';
 import { backup } from './backup.js';
 import { report } from './status.js';
+import { cleanReports } from './reports.js';
 
 const fail = (msg, e) => console.log(JSON.stringify({ msg, ok: false, error: e?.name || 'Error' }));
 const err500 = () => new Response('{"ok":false,"error":"feil i tjenesten"}', { status: 500, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -45,6 +46,7 @@ async function nightly(env, now) {
   if (new Date(now).getUTCHours() !== 3) return;
   const db = env.ACCOUNT_DB;
   try { await cleanTokens(db, now); await setJob(db, 'cleanup', now, true); } catch (e) { fail('rydding', e); await setJob(db, 'cleanup', now, false).catch(() => {}); }
+  try { await cleanReports(db, now); } catch (e) { fail('meldinger', e); }
   try { await backup(env, now); } catch (e) { fail('kopi', e); }
 }
 const setJob = (db, k, at, ok) => db.prepare('INSERT INTO app_kv (k, v) VALUES (?1, ?2) ON CONFLICT (k) DO UPDATE SET v = excluded.v').bind(k, JSON.stringify({ at, ok })).run();

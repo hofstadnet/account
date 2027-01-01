@@ -91,6 +91,9 @@
 /* Admin som egen knapp over kortet med deg, bare for Admin */
 .hn-me-admin { background: var(--hover); border-radius: 10px; color: var(--ink); }
 .hn-me-admin .hn-ico { color: var(--accent); }
+/* «Meld fra» (report.js) over Admin, og antall nye meldinger på Admin */
+.hn-nav .hn-me-meld { width: 100%; min-height: 0; margin: 0; border: 0; background: none; cursor: pointer; text-align: left; }
+.hn-me-count { margin-left: auto; min-width: 22px; padding: 2px 7px; border-radius: 999px; background: var(--side-on); color: var(--side-on-t); font: 700 12px/1.2 var(--body); text-align: center; }
 .hn-avatar { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; background: linear-gradient(135deg, var(--sky), #2E7FB8); color: #fff; font: 700 13px/1 var(--display); }
 .hn-me-t { min-width: 0; display: grid; gap: 4px; justify-items: start; }
 .hn-me-t b { font: 600 14px/1.1 var(--body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
@@ -329,3 +332,41 @@ body.hn .seg > button:focus-visible { outline: 2px solid var(--focus, var(--link
   background: var(--surface); color: var(--ink); font: 600 var(--fs-base)/1.2 var(--body); text-decoration: none; box-shadow: var(--shadow-hi); }
 .hn-skip:focus { transform: none; }
 .hn-skip-to:focus { outline: none; }
+
+/* «Meld fra» (report.js): vindu over siden, med skjermbildet før sending */
+.hn-report { box-sizing: border-box; width: min(560px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); margin: 6vh auto auto; padding: 0;
+  border: 1px solid var(--rule); border-radius: var(--R); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-hi); overflow: auto; }
+.hn-report::backdrop { background: rgb(6 14 20 / .55); backdrop-filter: blur(3px); }
+.hn-report-f { display: grid; gap: 12px; padding: 16px 18px 18px; }
+.hn-report-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hn-report h2 { margin: 0; font: 700 var(--fs-lg)/1.2 var(--display); color: var(--ink); }
+.hn-report-x { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 10px; background: none; color: var(--soft); cursor: pointer; padding: 0; }
+.hn-report-x:hover { background: var(--hover); color: var(--ink); }
+.hn-report-x .hn-ico { width: 20px; height: 20px; stroke-width: 1.8; }
+.hn-report-lead, .hn-report p { margin: 0; color: var(--text); font-size: var(--fs-base); }
+.hn-report .hn-report-note { color: var(--soft); font-size: var(--fs-sm); }
+.hn-report-l { font: 600 var(--fs-base)/1.3 var(--body); color: var(--ink); margin-bottom: -6px; }
+.hn-report-t { box-sizing: border-box; width: 100%; min-height: 110px; resize: vertical; padding: 10px 12px; border: 1px solid var(--rule); border-radius: var(--r);
+  background: var(--surface-2); color: var(--ink); font: 400 16px/1.4 var(--body); }
+.hn-report-t:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.hn-report-shot { display: grid; gap: 8px; }
+.hn-report .hn-report-cl { display: flex; flex-direction: row; justify-content: flex-start; text-align: left; align-items: center; gap: 8px; margin: 0; font: 500 var(--fs-base)/1.3 var(--body); color: var(--ink); cursor: pointer; }
+.hn-report .hn-report-cl input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.hn-report-prev { display: grid; place-items: center; min-height: 80px; max-height: 260px; overflow: hidden; border: 1px solid var(--rule); border-radius: var(--r); background: var(--surface-2); }
+.hn-report-prev[hidden], .hn-report-note[hidden] { display: none; }
+.hn-report-img { display: block; width: 100%; height: auto; max-height: 258px; object-fit: contain; }
+.hn-report-wait { color: var(--soft); font-size: var(--fs-sm); padding: 12px; }
+.hn-report-info dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0; font-size: var(--fs-sm); }
+.hn-report-info dt { color: var(--soft); }
+.hn-report-info dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
+.hn-report-status { min-height: 1.3em; }
+.hn-report-status:empty { display: none; }
+.hn-report-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.hn-report-acts .hn-btn { min-height: 44px; }
+.hn-report-done { display: grid; gap: 12px; justify-items: start; padding: 6px 0; }
+@media (max-width: 720px) {
+  .hn-report { width: calc(100vw - 16px); margin: calc(8px + env(safe-area-inset-top)) auto auto; max-height: calc(100dvh - 16px - env(safe-area-inset-top)); }
+  .hn-report-f { padding: 14px; }
+  .hn-report-prev { max-height: 180px; } .hn-report-img { max-height: 178px; }
+}
+.hn-report-kind { display: flex; } .hn-report-kind > button { flex: 1; }

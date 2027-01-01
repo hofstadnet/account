@@ -121,7 +121,10 @@ function roundRect(g, x, y, w, h, r) {
  * Tegner et element med barna på lerretet, der det står på skjermen (origo = øvre venstre hjørne av området som
  * avbildes): bakgrunnen til HTML-elementer, SVG som bilde og teksten med sidens egne skrifter.
  */
-export async function paintNode(g, node, o, { fonts = '' } = {}) {
+export async function paintNode(g, node, o, { fonts = '', custom = null } = {}) {
+  // custom(g, node, o) kan tegne elementet selv (bilder, lerret og kart i skjermbildet til «Meld fra», report.js) og gir
+  // true når det er gjort, eller 'skip' for å hoppe over det
+  if (custom) { const done = await custom(g, node, o); if (done) return; }
   const cs = getComputedStyle(node);
   if (cs.display === 'none' || cs.visibility === 'hidden') return;
   if (node instanceof SVGSVGElement) {
@@ -143,7 +146,7 @@ export async function paintNode(g, node, o, { fonts = '' } = {}) {
     g.restore();
   }
   for (const c of node.childNodes) {
-    if (c.nodeType === 1) await paintNode(g, c, o, { fonts });
+    if (c.nodeType === 1) await paintNode(g, c, o, { fonts, custom });
     else if (c.nodeType === 3 && c.textContent.trim()) {
       const range = document.createRange();
       range.selectNodeContents(c);

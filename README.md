@@ -9,7 +9,7 @@ Konto samler innstillingene og administrasjonen for alle delene på to sider, s�
 - **Innstillinger** (`/konto/`): kontoen og nivået (hva det har, og hva det ikke har), sidene du har, lys eller mørk visning, varslene fra alle delene, tokenene til API og MCP, og
   lenker til innstillingene som hører til én del (Flylogg: profil, synlighet, koblinger og eksport).
   `/konto/tokener` er en gammel adresse og viser Innstillinger ved tokenene.
-- **Admin** (`/konto/admin`, bare Admin): snarveier til administrasjonen i delene (bare for eieren, på delenes egne
+- **Admin** (`/konto/admin`, bare Admin): meldingene fra «Meld fra», snarveier til administrasjonen i delene (bare for eieren, på delenes egne
   adresser, Flylogg med `?egen` så forsiden ikke sender videre til den samlede siden), gi tilgang, brukerne med nivå, sider og unntak, og nivåene. Driften har én snarvei, Status › Avansert, som
   lenker videre til det bare Flylogg og Været har.
 
@@ -118,6 +118,30 @@ Lista over kategoriene står i `src/alerts.js`.
   stoppede jobber, stille tjenester og kvotene ved 70, 85 og 95 %.
 - En ny kategori legges inn i `src/alerts.js` i samme omgang som delen kan sende eller vise den.
 
+## Meld fra
+
+Nederst i menyen (over Admin, og i Mer på mobil) står «Meld fra» for alle innloggede, på alle delene og på
+app.hofstad.net. Den åpner et vindu over siden: hva gjelder det (Feil, Forslag, Annet), hva skjedde, og et skjermbilde
+av det som vises, som personen ser før sending og kan ta bort ([beslutning 0009](docs/decisions/0009-meld-fra.md)).
+
+- Med følger adressen til siden uten spørrestreng, delen, skjermstørrelsen, lys eller mørk visning og en kort
+  nettleserbeskrivelse («Safari på iOS»), aldri hele nettleserstrengen. Vinduet viser alt dette under «Dette sendes med».
+- Skjermbildet tegnes i nettleseren fra siden (`report.js`), så det kan se enklere ut enn skjermen. Det kan vise navn og
+  turer til andre, og vinduet sier det. Private stasjoner (`data-snap-skip`) er ikke med.
+- Lagres i tabellene `reports` og `report_images` (JPEG eller PNG, sjekket på de første bytene, høyst ca. 1 MB).
+  Høyst 20 meldinger per person per døgn. Skjermbildene slettes etter 90 dager og meldingene etter ett år i ryddingen
+  kl. 03 UTC, og alt når personen fjernes. Ikke med i sikkerhetskopien. Egne meldinger (uten bildet) er med i «Last ned alt ditt».
+- Bare Admin leser dem: Konto › Admin › Meldinger, nyeste først, med Nye/Sett/Løst og Slett. Admin-knappen i menyen
+  viser antallet nye (`reports` i svaret på `/api/konto/me`, bare for Admin).
+
+| Kall | Svar |
+|---|---|
+| `POST /api/konto/meld` med `{ kind, text, url, part, view, browser, theme, image }` | `{ ok, id }`. `image` er en data-adresse (`image/jpeg` eller `image/png`, base64), eller `null`. 429 over grensen per døgn. Godtas også fra den samlede siden (`site: 'app'`) |
+| `GET /api/konto/admin/meldinger?status=ny` | `{ ok, counts: { ny, sett, løst }, reports: [{ id, at, site, part, url, kind, text, view, browser, theme, status, image, person: { id, name, level } }] }` |
+| `GET /api/konto/admin/meldinger/<id>/bilde` | Skjermbildet |
+| `PATCH /api/konto/admin/meldinger/<id>` med `{ status }` | `{ ok }`. `ny`, `sett` eller `løst` |
+| `DELETE /api/konto/admin/meldinger/<id>` | `{ ok }` |
+
 ## Innstillinger mellom enheter
 
 Små valg som skal følge personen til alle enhetene og adressene (wx.hofstad.net og app.hofstad.net), som
@@ -158,6 +182,7 @@ skallet og delene står i `docs/produkt.md` i hofstadnet/app.
 | `shell.js`, `shell.css` | `mountShell()`: menyen og toppfeltet. På PC en sidemeny som Flyloggs: merket og driftsprikken øverst, punktene med ikon i grupper, hovedhandlingen som egen knapp, gruppen Hofstad.NET med de andre delene, og nederst et kort med navn, nivåmerke, tema og Logg ut. Toppfeltet vises da ikke (`--hn-top-h` blir 0). På mobil toppfeltet (merket, driftsprikk, nivåmerke, tema, Konto) og en bunnmeny med tre punkter, pluss for hovedhandlingen og Mer med resten i de samme gruppene. `shell.css` har også finishen fra forsiden til Flylogg: `hn-pub`, `hn-pub-main`, `hn-hero`, `hn-lead`, `hn-login` (med `hn-sso` for Google-knappen og `hn-login-note` for teksten under, like på alle delene), `hn-features`, `hn-feature`, `hn-card`, `hn-btn` (`primary`) og `hn-foot`. `hn-glow` gir boksene med tall og korte svar den blå gløden i begge visninger, med mørke farger inni (tall i lime med `hn-glow-num`). Den brukes ikke på skjemaer, tabeller, varsler, kart og grafer |
 | `local.js` | Felles utlogging: `guardLogout()` fanger «Logg ut» (lenkene til `/cdn-cgi/access/logout`) spør først delene (`mayLogout()`: funksjonene i `globalThis.hnLeaveChecks`, der en del med noe som ikke er lagret, gir `false` når personen vil bli, og da slettes ingenting), og kjører så `clearLocalData()`, som sletter det delene har meldt fra om i `localStorage` under `hn.lokalt.<del>` (`{ ls, caches, idb }`), høyst 1,5 s. `mountShell()` og `konto.js` slår den på. Tema og valg som ikke er om personen, meldes ikke og blir stående |
 | `share.js` | Del det som vises som bilde eller GIF (kart, grafer, tegninger, webkamera): `sharePanel(box, { make, makeGif, prefix, what, title, gifLabel })` lager bildet med en gang og gir «Kopier bilde» (PNG på utklippstavlen, uten å lagre), «Del …» (delemenyen der nettleseren kan dele filer) og «Last ned», og en knapp for GIF når `makeGif` finnes. GIF kan ikke kopieres i nettleserne, og panelet sier det. Byggesteinene: `framed()` (tittel, undertittel, tegnforklaring, `label`, `text`, merknad, kreditering og adressen rundt et lerret; `minText` gir like høye bilder i en GIF, og lerretet har `textH`), `svgImage()`/`inlineSvg()` (SVG til bilde med stilene som attributter og skriftene innbakt fra `fontFaces()`, `layer(navn)` styrer elementer med `data-layer`, fargeforløp og filter følger med, `data-particle` og `animateMotion` tas bort, og elementer med CSS-animasjon får ikke opacity fra skjermen), `paintNode()` og `paintMap()` (HTML og Leaflet-kart fra skjermen til lerret, `data-snap-skip` holdes ute), `fit()`, `pngBlob()`, `gifBlob(frames, { delay, last })` og `fileName(prefix, what, ext)`. Alt lages i nettleseren; bildene må komme fra egen opprinnelse eller være blob-adresser. Stilene for `.snap-status` og `.snap-acts` står i `shell.css`. Lastes med dynamisk import, som `shell.js` |
+| `report.js` | «Meld fra» (se eget avsnitt): `openReport({ root, part, me })` åpner vinduet, `pageShot()` tegner skjermbildet av vinduet med `paintNode()` fra `share.js` (bilder, lerret og Leaflet-kart tegnes selv, bilder fra andre adresser blir grå felt, `data-snap-skip` holdes ute), `shotData()` gjør det til JPEG under 1,4 MB. Lastes først ved trykk på knappen |
 | `gifenc.js` | GIF-koderen til `share.js`, kopiert fra npm (gifenc, låst versjon) av `npm run build`, ikke i git. Lastes først når en GIF lages |
 | `fonts/` | Skriftene, kopiert fra npm av `npm run build` (`scripts/vendor.mjs`), ikke i git |
 

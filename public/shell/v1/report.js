@@ -199,7 +199,7 @@ function build({ root, part, me, shot, text = '', kind: start = 'feil' }) {
   row('Skjerm', `${viewOf()} punkter, ${theme === 'light' ? 'lys' : 'mørk'} visning`);
   row('Nettleser', browserName());
   const priv = h('p', 'hn-report-note', 'Bare administratorene leser meldingene. Skjermbildet slettes etter 90 dager, meldingen etter ett år. ');
-  const pl = h('a', null, 'Personvern'); pl.href = 'https://hofstad.net/personvern/#felles'; pl.target = '_blank'; pl.rel = 'noopener';
+  const pl = h('a', null, 'Personvern'); pl.href = 'https://app.hofstad.net/personvern/#felles'; pl.target = '_blank'; pl.rel = 'noopener';
   priv.append(pl);
   info.append(dl, priv);
 

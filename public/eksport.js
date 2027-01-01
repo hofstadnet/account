@@ -119,7 +119,7 @@ export async function collect(me, where, { fetchFn = fetch, onProgress = () => {
     'JSON og CSV kan åpnes i de fleste programmer. Sporene er IGC, GPX eller KML og kan lastes opp i andre flylogger.',
     ...(missing.length ? ['', 'UFULLSTENDIG:', ...missing] : []),
     '',
-    'Personvern: https://hofstad.net/personvern/',
+    'Personvern: https://app.hofstad.net/personvern/',
   ].join('\r\n');
   files.unshift({ name: 'LESMEG.txt', data: enc.encode(readme) });
   onProgress('Pakker …');

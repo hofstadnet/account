@@ -174,7 +174,7 @@ async function konto() {
     h('div', { class: 'grid' },
       h('section', { class: 'card' }, h('h2', {}, me.name || 'Uten navn'), h('p', {}, 'Nivå: ', levelBadge(me.level.id, me.level.name, true)),
         h('p', { class: 'note' }, `${me.hint} · innlogget med Google`),
-        h('p', {}, h('a', { class: 'hn-btn', href: '/cdn-cgi/access/logout' }, 'Logg ut'), ' ', h('a', { href: 'https://hofstad.net/personvern/' }, 'Personvern'))),
+        h('p', {}, h('a', { class: 'hn-btn', href: '/cdn-cgi/access/logout' }, 'Logg ut'), ' ', h('a', { href: 'https://app.hofstad.net/personvern/' }, 'Personvern'))),
       h('section', { class: 'card' }, h('h2', {}, 'Sidene dine'),
         h('ul', {}, ...Object.entries(SITES).filter(([id]) => me.sites.includes(id)).map(([, s]) => h('li', {}, h('a', { href: s.url }, s.name)))),
         me.rights.length ? h('p', { class: 'note' }, 'Med nivået ditt: ', me.rights.map((r) => RIGHTS[r] || r).join(', ')) : null,

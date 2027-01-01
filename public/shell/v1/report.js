@@ -127,22 +127,24 @@ let dlg = null;
 
 /**
  * Åpner «Meld fra». root er roten til delen (eller app), der api/konto/meld ligger, part delens id, me svaret fra Konto.
+ * text er en valgfri begynnelse på meldingen, som delen fyller inn (f.eks. «Sollifjellet: »), og kind typen.
  * Gir false når nettleseren ikke har dialog.
  */
-export async function openReport({ root, part = '', me = null }) {
+export async function openReport({ root, part = '', me = null, text = '', kind = '' }) {
   if (typeof HTMLDialogElement === 'undefined') return false;
   if (dlg?.open) return true;
   // Skjermbildet tas før vinduet kommer, av det personen så
   const shot = pageShot().catch(() => null);
   dlg?.remove();
-  dlg = build({ root: new URL(root, location.href), part, me, shot });
+  dlg = build({ root: new URL(root, location.href), part, me, shot, text: String(text || '').slice(0, 200), kind: KINDS.some(([k]) => k === kind) ? kind : 'feil' });
   document.body.append(dlg);
   dlg.showModal();
-  dlg.querySelector('textarea').focus();
+  const ta = dlg.querySelector('textarea');
+  ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
   return true;
 }
 
-function build({ root, part, me, shot }) {
+function build({ root, part, me, shot, text = '', kind: start = 'feil' }) {
   const d = h('dialog', 'hn-report');
   d.dataset.snapSkip = '';
   d.setAttribute('aria-labelledby', 'hn-report-h');
@@ -155,7 +157,7 @@ function build({ root, part, me, shot }) {
   head.append(title, x);
   const lead = h('p', 'hn-report-lead', 'Skriv hva som er feil eller kan bli bedre. Siden du står på følger med.');
 
-  let kind = 'feil';
+  let kind = start;
   const seg = h('div', 'seg hn-report-kind');
   seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Hva gjelder det?');
   for (const [id, label] of KINDS) {
@@ -168,6 +170,7 @@ function build({ root, part, me, shot }) {
   const ta = h('textarea', 'hn-report-t');
   ta.id = 'hn-report-t'; lbl.htmlFor = ta.id; ta.rows = 5; ta.maxLength = MAX_TEXT; ta.required = true;
   ta.placeholder = 'For eksempel: Trykket Lagre på turen, men ingenting skjedde.';
+  ta.value = text;
 
   // Skjermbildet: vises før sending og kan tas bort
   const shotBox = h('div', 'hn-report-shot');

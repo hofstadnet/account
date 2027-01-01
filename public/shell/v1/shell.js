@@ -383,15 +383,16 @@ function meCard(me, root, parts = null, pending = false) {
   return wrap;
 }
 
-// «Meld fra»: roten og delen settes av mountShell. Mer-arket lukkes først, så skjermbildet viser siden.
+// «Meld fra»: roten og delen settes av mountShell. Mer-arket lukkes først, så skjermbildet viser siden. Delene kan
+// åpne den selv med en begynnelse på meldingen (opts.text, opts.kind), f.eks. «Meld fra om endring» på et flysted.
 let reportCtx = null;
-export async function openReport(me = null) {
+export async function openReport(me = null, opts = {}) {
   if (!reportCtx) return false;
   sheetClose();
   await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
   try {
     const m = await import('./report.js');
-    return await m.openReport({ ...reportCtx, me });
+    return await m.openReport({ ...reportCtx, me, text: opts.text || '', kind: opts.kind || '' });
   } catch { return false; }
 }
 

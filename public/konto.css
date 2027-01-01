@@ -1,7 +1,8 @@
 /* Konto-siden. Farger, skrift, meny og kort kommer fra fellespakken (shell/v1/tokens.css og shell.css). */
 *{box-sizing:border-box;min-width:0}
 body{overflow-x:clip}
-main{max-width:var(--hn-max,1480px);padding:32px clamp(16px,4vw,40px) 80px}
+main{max-width:var(--hn-max,1480px);padding:var(--hn-pad-top,32px) clamp(16px,4vw,var(--hn-pad,40px)) 80px}
+@media (min-width:861px){main{padding-left:var(--hn-pad,40px);padding-right:var(--hn-pad,40px)}}
 h1{margin:8px 0 6px}h2{margin:0 0 10px}
 .note{font-size:var(--fs-sm);color:var(--soft)}.err{color:var(--bad)}
 .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));margin-top:16px}

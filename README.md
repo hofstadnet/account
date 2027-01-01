@@ -230,7 +230,8 @@ Slik tar en del pakken i bruk (Status gjorde det først):
   et svar (Bruk og kostnad i Status), så alle delene folder likt.
 - Felles byggeklosser, så like valg ser like ut på alle sidene (oversikten over avvikene står i
   [docs/like-funksjoner.md](docs/like-funksjoner.md)):
-  - `--hn-max` (1480 px) er største bredde på innholdet i delene. Forsiden «I dag» er et brett og går bredere.
+  - `--hn-max` (1480 px) er største bredde på innholdet i delene, også forsiden «I dag», med `--hn-pad` (40 px) på hver
+    side og `--hn-pad-top` (32 px) over på PC. Bare kartvisninger bruker hele flaten.
   - `.seg` (knapperad med ett valg på: periode, hvem sine turer, visning) får formen og høyden (40 px) herfra.
     Valgt knapp har `aria-pressed="true"`, `class="on"` eller `aria-selected="true"`. Delene styrer bare plasseringen.
   - `.hn-crumbs` gir brødsmuler over overskriften, med › mellom leddene.

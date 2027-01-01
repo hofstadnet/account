@@ -26,8 +26,10 @@
   --body: "Inter", "Segoe UI Variable Text", system-ui, -apple-system, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
   --hn-top-h: 56px; --hn-side-w: 248px; --hn-bottom-h: 64px;
-  /* Største bredde på innholdet i delene (main), lik på alle sider. Forsiden (I dag) er et brett med widgeter og går bredere. */
-  --hn-max: 1480px;
+  /* Bredden på innholdet (main) er låst og lik på alle sidene med sidemeny, også forsiden (I dag): høyst --hn-max, med
+     --hn-pad på hver side og --hn-pad-top over, så innholdet står på samme sted når man bytter side. Bare kart i
+     fullskjerm eller kartvisning bruker hele flaten. Mobil (860 px og smalere) har delenes egen, smale marg. */
+  --hn-max: 1480px; --hn-pad: 40px; --hn-pad-top: 32px;
   /* Bakgrunnen fra forsiden til Flylogg: svak glød øverst i mørk, flat i lys */
   --hn-backdrop: radial-gradient(120% 60% at 50% -10%, #14303F, transparent 60%), linear-gradient(180deg, var(--bg-2), var(--bg) 420px);
   /* Gløden på boksene med tall (.hn-glow), samme som rekordene i Flylogg */

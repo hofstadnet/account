@@ -75,7 +75,7 @@ for Kunnskap ser en elev kursene og ikke resten. `ok: false` betyr at Konto ikke
 behandle det som ukjent, ikke som nei, og bare slippe inn eieren.
 
 Rettighetene: `history:all`, `forecast:all`, `thermal`, `api`, `mcp`, `private`, `webcam`, `clubflights` (klubbturene i Flylogg,
-bare lesing) og `station:<nummer>` for unntak. `deny` er det admin har tatt bort for personen, for eksempel en stasjon som skal skjules.
+bare lesing), `ask` (Spør om turene i Flylogg, med KI) og `station:<nummer>` for unntak. `deny` er det admin har tatt bort for personen, for eksempel en stasjon som skal skjules.
 
 ## Last ned alt ditt
 

@@ -36,7 +36,7 @@ export const CATEGORIES = [
   {
     id: 'drift', site: 'status', key: null, owner: true, default: true, sends: true,
     title: 'Feil i driften',
-    about: 'Jobber som feiler, sertifikater og nøkler som snart går ut, og fornying av tokens.',
+    about: 'Jobber som stopper eller feiler, sider som slutter å melde seg, kvotene ved 70, 85 og 95 %, det som snart går ut, og fornying av tokens.',
     channels: [{ id: 'epost', label: 'E-post', owner: true, note: 'Til adressen i oppsettet. Endres der, ikke her.' }],
     href: '#/avansert', settings: 'Jobbene og utløpene i Avansert',
   },

@@ -114,7 +114,8 @@ Lista over kategoriene står i `src/alerts.js`.
 - Det som sender noe, er av til personen slår det på. Det som bare vises, er på til det slås av.
 - Det som er aktuelt nå, og antall enheter med varsler i nettleseren, henter siden fra delene (`api/produkt/v1/varsler`,
   kontrakten i hofstadnet/app `docs/produkt.md`), forfalt først (`public/varsler.js`). Bare fra samme opprinnelse: alle
-  delene på app.hofstad.net, ellers delen man står i.
+  delene på app.hofstad.net, ellers delen man står i. Status gir alarmene i driften (kategorien `drift`, bare eieren):
+  stoppede jobber, stille tjenester og kvotene ved 70, 85 og 95 %.
 - En ny kategori legges inn i `src/alerts.js` i samme omgang som delen kan sende eller vise den.
 
 ## Innstillinger mellom enheter

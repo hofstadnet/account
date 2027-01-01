@@ -200,7 +200,8 @@ async function konto() {
 // i Konto, så jobbene i delene ser valget. Det som er aktuelt nå, og enhetene som får varsler i nettleseren, gir hver del
 // selv (api/produkt/v1/varsler). Bare delene på samme opprinnelse spørres: alle under app.hofstad.net, ellers delen man
 // står i. En del som ikke svarer innen 1,5 s, hoppes over.
-const ALERT_PARTS = ['flylogg', 'vaeret'];
+// Status gir alarmene i driften (kategorien «drift», bare eieren).
+const ALERT_PARTS = ['flylogg', 'vaeret', 'status'];
 async function partAlerts(sites) {
   const want = ALERT_PARTS.filter((s) => sites.includes(s) && (ON_APP || s === currentPart()));
   const one = async (site) => {

@@ -6,27 +6,29 @@
 // - /api/konto/me, /tokens: for den innloggede.
 // - /api/konto/prefs: innstillinger som følger den innloggede mellom enheter, per side (src/prefs.js).
 // - /api/konto/varsler: varslene fra alle delene personen har, av og på (src/alerts.js).
-// - /api/konto/admin/…: bare Admin. Personer, nivåer og loggen.
+// - /api/konto/meld: «Meld fra» fra den innloggede (src/reports.js).
+// - /api/konto/admin/…: bare Admin. Personer, nivåer, loggen og meldingene.
 // Skriving krever JSON og samme opprinnelse. Loggene får aldri adresser, tokener eller innhold fra forespørselen.
 
 import { ensureSchema, audit, LEVEL_IDS } from './store.js';
 import { SITES, RIGHT, isEmail, lower, emailHash, emailHint, cleanSites, parseList, resolve, isOwner } from './access.js';
 import { getPrefs, setPref } from './prefs.js';
 import { listFor, setAlert } from './alerts.js';
+import { createReport, listReports, newCount, setStatus, deleteReport, imageResponse, deletePersonReports, ownReports, MAX_BODY } from './reports.js';
 import { listTokens, createToken, deleteToken, DAYS, MULTI_MAX_DAYS } from './tokens.js';
 
 const SEC = {
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store',
   'Cross-Origin-Opener-Policy': 'same-origin', 'X-Frame-Options': 'DENY',
 };
-export const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; "
+export const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; "
   + "base-uri 'none'; form-action 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'";
 
 // Den samlede siden (hofstadnet/app) spør Konto direkte med site «app»: hvem man er (sidene personen har) og egne
 // innstillinger (forsiden), aldri tokener, eksport eller admin. Den slipper inn den som har minst én side. «app» er ikke
 // en side man får kryss for (SITES), bare et eget rom for innstillingene.
 export const APP_SITE = 'app';
-const APP_PATHS = /^\/(me|prefs|prefs\/[A-Za-z0-9]{1,40})$/;
+const APP_PATHS = /^\/(me|meld|prefs|prefs\/[A-Za-z0-9]{1,40})$/;
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...SEC } });
 const err = (status, error) => json({ ok: false, error }, status);
@@ -43,9 +45,9 @@ export function sameSiteWrite(req, env = {}) {
   return (req.headers.get('Content-Type') || '').toLowerCase().startsWith('application/json');
 }
 
-async function body(req) {
+async function body(req, max = 8192) {
   const t = await req.text();
-  if (t.length > 8192) throw Object.assign(new Error('for stor'), { status: 413 });
+  if (t.length > max) throw Object.assign(new Error('for stor'), { status: 413 });
   try { return JSON.parse(t || '{}'); } catch { throw Object.assign(new Error('ugyldig JSON'), { status: 400 }); }
 }
 
@@ -107,6 +109,7 @@ export async function exportOf(db, me, now = Date.now()) {
     prefs,
     tokens: (await listTokens(db, p.id, now)).map(({ id, name, sites, write, created_at, expires_at, last_used, expired }) => ({ id, name, sites, write, created_at, expires_at, last_used, expired })),
     log: log.map((x) => ({ at: x.at, action: x.action, by: x.actor === p.id ? 'deg' : 'admin' })),
+    reports: await ownReports(db, p.id),
   };
 }
 
@@ -150,7 +153,12 @@ export async function handle(req, env, who, now = Date.now()) {
   try {
     if (sub === '/me' && req.method === 'GET') {
       return json({ ok: true, id: me.person.id, name: me.person.name, hint: me.person.hint, owner: !!me.person.owner,
-        level: { id: me.level.id, name: me.level.name }, admin: me.eff.admin, sites: me.eff.sites, rights: me.eff.rights, deny: me.eff.deny });
+        level: { id: me.level.id, name: me.level.name }, admin: me.eff.admin, sites: me.eff.sites, rights: me.eff.rights, deny: me.eff.deny,
+        ...(me.eff.admin ? { reports: await newCount(db) } : {}) });
+    }
+    if (sub === '/meld' && req.method === 'POST') {
+      const r = await createReport(db, me, who.site, await body(req, MAX_BODY), now);
+      return r.error ? err(r.status, r.error) : json(r);
     }
     if (sub === '/eksport' && req.method === 'GET') return json(await exportOf(db, me, now));
     if (sub === '/tokens' && req.method === 'GET') return json({ ok: true, tokens: await listTokens(db, me.person.id, now), days: DAYS, multiMaxDays: MULTI_MAX_DAYS, api: me.eff.rights.includes('api') || me.eff.rights.includes('mcp') });
@@ -215,6 +223,7 @@ export async function handle(req, env, who, now = Date.now()) {
         db.prepare('DELETE FROM tokens WHERE person_id = ?1').bind(pm[1]),
         db.prepare('DELETE FROM grants WHERE person_id = ?1').bind(pm[1]),
         db.prepare('DELETE FROM prefs WHERE person_id = ?1').bind(pm[1]),
+        ...deletePersonReports(db, pm[1]),
         db.prepare('DELETE FROM people WHERE id = ?1').bind(pm[1]),
       ]);
       await audit(db, me.person.id, 'person.fjernet', pm[1], null, now);
@@ -232,6 +241,18 @@ export async function handle(req, env, who, now = Date.now()) {
       await db.prepare('UPDATE levels SET name = ?2, rights = ?3 WHERE id = ?1').bind(lm[1], name, JSON.stringify(rights)).run();
       await audit(db, me.person.id, 'nivå.endret', lm[1], { rights }, now);
       return json({ ok: true });
+    }
+    if (sub === '/admin/meldinger' && req.method === 'GET') return json(await listReports(db, { status: url.searchParams.get('status') || '' }));
+    const mm = sub.match(/^\/admin\/meldinger\/(m[a-f0-9]{14})(\/bilde)?$/);
+    if (mm && mm[2] && req.method === 'GET') return (await imageResponse(db, mm[1], { ...SEC, 'Cache-Control': 'private, no-store' })) || err(404, 'Fant ikke bildet');
+    if (mm && !mm[2] && req.method === 'PATCH') {
+      const r = await setStatus(db, mm[1], (await body(req)).status, now);
+      return r.error ? err(r.status, r.error) : json(r);
+    }
+    if (mm && !mm[2] && req.method === 'DELETE') {
+      const r = await deleteReport(db, mm[1]);
+      if (!r.error) await audit(db, me.person.id, 'melding.slettet', mm[1], null, now);
+      return r.error ? err(r.status, r.error) : json(r);
     }
     if (sub === '/admin/log' && req.method === 'GET') {
       const { results } = await db.prepare('SELECT at, actor, action, target, detail FROM log ORDER BY at DESC LIMIT 200').all();

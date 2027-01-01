@@ -109,7 +109,8 @@ export function slimMe(me) {
   if (!me?.ok) return null;
   const level = me.level && typeof me.level.id === 'string' ? { id: me.level.id, name: String(me.level.name || '') } : null;
   return { ok: true, name: typeof me.name === 'string' ? me.name : '', level, admin: me.admin === true,
-    sites: Array.isArray(me.sites) ? me.sites.filter((s) => typeof s === 'string') : [] };
+    sites: Array.isArray(me.sites) ? me.sites.filter((s) => typeof s === 'string') : [],
+    ...(me.admin === true && Number.isInteger(me.reports) && me.reports > 0 ? { reports: Math.min(me.reports, 999) } : {}) };
 }
 function cachedMe() {
   if (!hinted()) return null;
@@ -348,7 +349,18 @@ function meCard(me, root, parts = null, pending = false) {
   let admin = null;
   if (me.admin) {
     admin = current(link(new URL('konto/admin', root).pathname, 'hn-me-i hn-me-admin', icon('skjold'), h('span', null, 'Admin')));
+    // Nye meldinger fra «Meld fra» (bare Admin leser dem, Konto › Admin › Meldinger)
+    if (me.reports > 0) {
+      const n = h('span', 'hn-me-count', String(me.reports));
+      n.setAttribute('aria-label', `${me.reports} nye meldinger`);
+      admin.append(n);
+    }
   }
+  // «Meld fra» for alle innloggede: skriv hva som er feil der du ser det (report.js)
+  const meld = h('button', 'hn-me-i hn-me-meld');
+  meld.type = 'button';
+  meld.append(icon('melding'), h('span', null, 'Meld fra'));
+  meld.addEventListener('click', () => openReport(me));
   const who = h('div', 'hn-me-who');
   const txt = h('span', 'hn-me-t');
   const name = h('b', null, me.name || 'Konto');
@@ -367,8 +379,20 @@ function meCard(me, root, parts = null, pending = false) {
   tools.append(current(tool(new URL('konto/', root).pathname, 'innstillinger', 'Innstillinger')), h('span', 'hn-me-sep'),
     tool('/cdn-cgi/access/logout', 'loggut', 'Logg ut', ' hn-me-out'));
   card.append(who, tools);
-  wrap.append(...(parts ? [parts] : []), themeChoice(), ...(admin ? [admin] : []), card);
+  wrap.append(...(parts ? [parts] : []), themeChoice(), meld, ...(admin ? [admin] : []), card);
   return wrap;
+}
+
+// «Meld fra»: roten og delen settes av mountShell. Mer-arket lukkes først, så skjermbildet viser siden.
+let reportCtx = null;
+export async function openReport(me = null) {
+  if (!reportCtx) return false;
+  sheetClose();
+  await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+  try {
+    const m = await import('./report.js');
+    return await m.openReport({ ...reportCtx, me });
+  } catch { return false; }
 }
 
 // Temavalget med tre valg, som i Flylogg: lys, som systemet og mørk. Samme informasjonskapsel (hn_visning) som
@@ -619,6 +643,7 @@ export async function mountShell(opts = {}) {
   if (appRoot && part && items.length) rememberPart(part, root, items);
   const last = app ? lastPart(appRoot) : null;
   const base = { part, app, root, appRoot, items, health, last, menus: appRoot ? cachedMenus() : {}, folded: readFolded() };
+  reportCtx = { root: root.href, part: app ? 'app' : String(part || '') };
   // Først uten Konto, så siden har toppfelt med en gang. Så på nytt når svaret kommer.
   // Uten innlogging bare toppfeltet (merket, delene, tema og Logg inn). Sidemenyen og bunnmenyen kommer når
   // delen gir menypunkter og Konto kjenner personen. Har delen punkter, tegnes menyen med en gang, så innloggede

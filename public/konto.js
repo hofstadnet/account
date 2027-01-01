@@ -359,6 +359,57 @@ function grantsEditor(p, msg, load) {
   return h('details', { class: 'grants-d' }, h('summary', {}, `Unntak (${list.length})`), body);
 }
 
+// «Meld fra» (fellespakken report.js): meldingene fra alle delene, nyeste først. Skjermbildet åpnes stort ved trykk.
+const KIND = { feil: 'Feil', forslag: 'Forslag', annet: 'Annet' };
+const STATUS = { ny: 'Ny', sett: 'Sett', 'løst': 'Løst' };
+const PART_NAME = { flylogg: 'Flylogg', vaeret: 'Været', status: 'Status', kunnskap: 'Kunnskap', app: 'I dag', konto: 'Konto' };
+const ourHost = (u) => { try { const x = new URL(u); return /(^|\.)hofstad\.net$/.test(x.hostname) || x.hostname === 'localhost' || x.hostname.endsWith('.localhost') ? x : null; } catch { return null; } };
+const when = (t) => new Date(t).toLocaleString('nb-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+function meldinger() {
+  let filter = 'ny';
+  const list = h('div', { class: 'reports' }, h('p', { class: 'note' }, 'Henter …'));
+  const msg = h('p', { role: 'status', class: 'note' });
+  const seg = h('div', { class: 'seg reports-filter', role: 'group', 'aria-label': 'Vis meldinger' });
+  const load = async () => {
+    const d = await call(`/admin/meldinger${filter ? `?status=${encodeURIComponent(filter)}` : ''}`);
+    seg.replaceChildren(...[['ny', 'Nye'], ['sett', 'Sett'], ['løst', 'Løst'], ['', 'Alle']].map(([id, label]) => {
+      const n = id ? d.counts[id] : Object.values(d.counts).reduce((a, b) => a + b, 0);
+      return h('button', { type: 'button', 'aria-pressed': String(id === filter), onclick: () => { filter = id; load().catch((e) => { msg.textContent = e.message; }); } }, `${label} (${n})`);
+    }));
+    if (!d.reports.length) { list.replaceChildren(h('p', { class: 'hn-empty' }, filter === 'ny' ? 'Ingen nye meldinger.' : 'Ingen meldinger her.')); return; }
+    list.replaceChildren(...d.reports.map((r) => {
+      const u = ourHost(r.url);
+      const where = u ? h('a', { href: r.url, target: '_blank', rel: 'noopener' }, `${u.host}${u.pathname}${u.hash}`) : (r.url || 'ukjent side');
+      const set = (status) => async () => { try { await call(`/admin/meldinger/${r.id}`, 'PATCH', { status }); await load(); } catch (e) { msg.textContent = e.message; } };
+      const del = h('button', { type: 'button', class: 'del', onclick: async (ev) => {
+        const b = ev.currentTarget;
+        if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Bekreft: slett'; setTimeout(() => { b.dataset.armed = ''; b.textContent = 'Slett'; }, 5000); return; }
+        try { await call(`/admin/meldinger/${r.id}`, 'DELETE'); msg.textContent = 'Meldingen er slettet.'; await load(); } catch (e) { msg.textContent = e.message; }
+      } }, 'Slett');
+      const img = r.image ? h('a', { class: 'report-shot', href: api(`/admin/meldinger/${r.id}/bilde`), target: '_blank', rel: 'noopener', 'aria-label': 'Åpne skjermbildet' },
+        h('img', { src: api(`/admin/meldinger/${r.id}/bilde`), alt: 'Skjermbilde fra meldingen', loading: 'lazy' })) : null;
+      return h('article', { class: `report report-${r.status === 'løst' ? 'done' : r.status}` },
+        h('div', { class: 'report-head' },
+          h('span', { class: `report-kind kind-${r.kind}` }, KIND[r.kind] || r.kind),
+          h('strong', {}, r.person.name), r.person.level ? levelBadge(r.person.level, { basic: 'Basic', premium: 'Premium', vip: 'VIP', admin: 'Admin' }[r.person.level]) : null,
+          h('span', { class: 'note' }, `${when(r.at)} · ${PART_NAME[r.part] || PART_NAME[r.site] || r.site}`)),
+        h('p', { class: 'report-text' }, r.text),
+        img,
+        h('p', { class: 'note report-meta' }, where, ` · ${r.view || '?'}${r.theme ? `, ${r.theme === 'light' ? 'lys' : 'mørk'}` : ''} · ${r.browser || 'ukjent nettleser'}`),
+        h('div', { class: 'report-acts' },
+          h('div', { class: 'seg', role: 'group', 'aria-label': 'Status' }, ...Object.entries(STATUS).map(([id, label]) =>
+            h('button', { type: 'button', 'aria-pressed': String(r.status === id), onclick: set(id) }, label))),
+          del));
+    }));
+  };
+  const card = h('section', { class: 'card', id: 'meldinger' }, h('h2', {}, 'Meldinger'),
+    h('p', { class: 'note' }, 'Fra «Meld fra» nederst i menyen på alle sidene. Skjermbildene slettes etter 90 dager, meldingene etter ett år.'),
+    seg, msg, list);
+  load().catch((e) => { list.replaceChildren(h('p', { class: 'err' }, e.message)); });
+  return card;
+}
+
 async function admin() {
   const box = h('div', {}, h('p', { class: 'note' }, 'Henter …'));
   const msg = h('p', { role: 'status' });
@@ -420,7 +471,7 @@ async function admin() {
   return [h('h1', {}, 'Admin'), msg,
     parts.length ? h('section', { class: 'card' }, h('h2', {}, 'I delene'), linkList(parts, (x) => `${OWN[x.site]}/${x.path}`),
       h('p', { class: 'note' }, 'Åpnes på delens egen adresse.')) : null,
-    box].filter(Boolean);
+    meldinger(), box].filter(Boolean);
 }
 
 async function render() {

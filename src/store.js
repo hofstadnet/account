@@ -7,7 +7,10 @@
 // - tokens: tokener til API og MCP. Bare SHA-256 av tokenet, hvilke sider det gjelder, og utløp.
 // - log: hvem som endret hva. Bare id-er, aldri adresser eller tokener.
 // - prefs: innstillinger som følger personen mellom enheter (src/prefs.js): person, side, nøkkel, liten JSON-verdi, tid.
+// - reports, report_images: «Meld fra» fra knappen i fellespakken (src/reports.js). Ikke i sikkerhetskopien.
 // - app_kv: når jobbene (rydding, sikkerhetskopi) sist gikk og om de lyktes. Bare tid og ja/nei.
+
+import { TABLES as REPORT_TABLES } from './reports.js';
 
 export const LEVEL_IDS = ['basic', 'premium', 'vip', 'admin'];
 
@@ -49,7 +52,7 @@ let ready = null;
 export function ensureSchema(db) {
   if (!ready || ready.db !== db) {
     const p = (async () => {
-      for (const sql of TABLES) await db.prepare(sql).run();
+      for (const sql of [...TABLES, ...REPORT_TABLES]) await db.prepare(sql).run();
       for (const l of DEFAULT_LEVELS) {
         await db.prepare('INSERT OR IGNORE INTO levels (id, name, sort, rights) VALUES (?1, ?2, ?3, ?4)')
           .bind(l.id, l.name, l.sort, JSON.stringify(l.rights)).run();

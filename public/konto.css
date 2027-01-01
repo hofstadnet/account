@@ -44,3 +44,14 @@ label.check{flex-direction:row;align-items:center;gap:8px}
 .alerts-now{margin-bottom:12px}.alerts-now li{padding:8px 12px;border-radius:var(--r);background:var(--surface-2);margin-bottom:6px;border-left:4px solid var(--rule)}
 .alerts-now a{text-decoration:none;color:var(--ink)}.alerts-now a:hover strong{text-decoration:underline}
 .alerts-now .tone-bad{border-left-color:var(--bad)}.alerts-now .tone-warn{border-left-color:var(--warn)}.alerts-now .tone-ok{border-left-color:var(--ok, var(--primary))}
+/* Meldinger fra «Meld fra» (Admin) */
+.reports-filter{display:flex;flex-wrap:wrap;margin:8px 0}.reports{display:grid;gap:10px}
+.report{padding:12px 14px;border-radius:var(--r);background:var(--surface-2);border-left:4px solid var(--rule)}
+.report-ny{border-left-color:var(--accent)}.report-done{border-left-color:var(--ok, var(--primary))}
+.report-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.report-kind{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:2px 8px;border-radius:999px;background:var(--surface-3);color:var(--ink)}
+.report-kind.kind-feil{background:var(--bad-bg);color:var(--bad)}
+.report-text{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.report-shot{display:block;max-width:420px;margin:6px 0;border:1px solid var(--rule);border-radius:var(--r);overflow:hidden}
+.report-shot{width:fit-content}.report-shot img{display:block;max-width:100%;max-height:420px;width:auto;height:auto}
+.report-meta{overflow-wrap:anywhere}.report-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}.report-acts .seg{display:flex}

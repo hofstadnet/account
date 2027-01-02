@@ -372,3 +372,51 @@ body.hn .seg > button:focus-visible { outline: 2px solid var(--focus, var(--link
   .hn-report-prev { max-height: 180px; } .hn-report-img { max-height: 178px; }
 }
 .hn-report-kind { display: flex; } .hn-report-kind > button { flex: 1; }
+
+/* ---------- Felles former for det som finnes i flere deler (docs/like-funksjoner.md) ----------
+   Delene hadde hver sin regel for knapper, kartknapper, overskrifter og bunntekst, og de gled fra hverandre hver gang
+   en del ble endret. Formen settes derfor her, med body.hn foran så den vinner over delenes gamle regler. Delene
+   bestemmer bare plasseringen og fargen på knapper som er valgt eller opptatt. Nye deler bruker klassene hn-btn,
+   app-foot og Leaflets egne kontroller; scripts/likhet.mjs i app måler at det holder. */
+
+/* Knapper: én form. 40 px høy, hjørner --r (10 px), 14 px halvfet tekst. «sm» er 32 px. Primær er lime.
+   .btn (Flylogg, Status, I dag), .chip-btn og .pill (Været) er samme knapp. Knappene over kart har kartformen under. */
+body.hn :is(button, a, label):is(.hn-btn, .btn, .chip-btn, .pill):not(.leaflet-container *, .map-tools *, .map-zoom *, .seg *) {
+  min-height: 40px; padding: 0 16px; border-radius: var(--r); font: 600 var(--fs-base)/1.2 var(--body); letter-spacing: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; }
+body.hn :is(button, a, label):is(.hn-btn, .btn, .chip-btn, .pill).sm:not(.leaflet-container *, .map-tools *, .map-zoom *, .seg *) {
+  min-height: 32px; padding: 0 12px; border-radius: 8px; font-size: var(--fs-sm); }
+body.hn :is(button, a):is(.hn-btn, .btn).primary:not(:disabled) { background: var(--primary); border-color: transparent; color: var(--on-primary); }
+body.hn :is(button, a):is(.hn-btn, .btn).primary:not(:disabled):hover { background: var(--primary-hover); }
+
+/* Kart: zoom og fullskjerm i en kolonne oppe til høyre som runde knapper på 44 px (som i Været), lag og filtre oppe
+   til venstre. Gjelder Leaflets egne kontroller (Flylogg) og Værets .map-zoom. */
+body.hn .leaflet-bar { border: 0; border-radius: 0; box-shadow: none; background: none; display: grid; gap: 6px; }
+body.hn .leaflet-bar :is(a, button) { width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center;
+  border: 0; border-radius: 22px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-hi); font: 700 22px/44px var(--body); text-decoration: none; }
+body.hn .leaflet-bar :is(a, button):hover { background: var(--surface-3); color: var(--ink); }
+body.hn .leaflet-bar :is(a, button) svg { width: 20px; height: 20px; }
+body.hn .leaflet-bar a.leaflet-disabled { opacity: .45; }
+body.hn .leaflet-top.leaflet-right .leaflet-control { margin: 12px 12px 0 0; }
+body.hn .leaflet-top.leaflet-right .leaflet-control + .leaflet-control { margin-top: 6px; }
+body.hn .leaflet-top.leaflet-left .leaflet-control { margin: 12px 0 0 12px; }
+
+/* Sideoverskrift og seksjoner: samme størrelse og luft i alle deler. Helten på forsidene har sin egen. */
+body.hn main h1:not(.hn-hero h1, .hn-hero *) { font: 700 var(--fs-2xl)/1.15 var(--display); letter-spacing: -.03em; margin-top: 0; margin-left: 0; margin-right: 0; }
+body.hn main h2:not(.hn-hero *) { text-transform: none; letter-spacing: -.01em; }
+
+/* Bunnteksten på innloggede sider: venstrestilt under innholdet, med strek over, liten grå tekst. Lenkene er delens
+   egne (kilder, personvern). Samme i alle delene. */
+body.hn :is(footer.app-foot, footer.foot) { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 6px 16px;
+  margin-top: 24px; border-top: 1px solid var(--rule); padding-top: 16px; padding-bottom: 28px; color: var(--soft); font-size: var(--fs-sm); text-align: left; }
+body.hn :is(footer.app-foot, footer.foot) a { color: var(--soft); }
+body.hn :is(footer.app-foot, footer.foot) a:hover { color: var(--ink); }
+
+/* Sidefaner: faner som bytter mellom sider som hører sammen (Oversikt/Utvikling/Rekorder i Flylogg, Nå/Fremover i
+   Været). Samme form som knapperaden .seg, over overskriften. Sider som alt står i sidemenyen, får ikke faner i tillegg. */
+body.hn :is(.pagetabs, .wx-tabs) { display: flex; width: fit-content; max-width: 100%; overflow-x: auto; gap: 2px; background: var(--surface-3);
+  padding: 3px; border-radius: 10px; margin: 0 0 14px; scrollbar-width: none; }
+body.hn :is(.pagetabs, .wx-tabs) > a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--soft); font: 600 var(--fs-sm)/1.2 var(--body); text-decoration: none; white-space: nowrap; box-shadow: none; }
+body.hn :is(.pagetabs, .wx-tabs) > a:hover { color: var(--ink); }
+body.hn :is(.pagetabs, .wx-tabs) > a:is([aria-current="page"], .active) { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }

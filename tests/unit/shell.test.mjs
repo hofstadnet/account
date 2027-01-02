@@ -375,3 +375,19 @@ test('«Hopp til innholdet» peker på main, som får en id om den mangler', asy
   const view = { ...el('main'), id: 'view' };
   assert.equal(skipLink({ querySelector: () => null, querySelectorAll: () => [view], createElement: el, body: { prepend() {} } }).href, '#view');
 });
+
+test('Mer på mobil: bare én kategori åpen, den man står i først', async () => {
+  const { buildMenu, cleanItems, sheetOpen } = await import('../../public/shell/v1/shell.js');
+  const appRoot = new URL('https://app.example.invalid/');
+  const items = cleanItems([{ id: 'turer', label: 'Turer', href: '#/turer' }]);
+  const menus = { vaeret: cleanItems([{ id: 'kart', label: 'Kart', href: '#/kart' }]) };
+  const me = { sites: ['vaeret', 'flylogg', 'status'] };
+  const m = buildMenu({ part: 'flylogg', root: new URL('flylogg/', appRoot), appRoot, items, me, menus });
+  assert.equal(m.find((x) => x.cat === 'vaeret').open && m.find((x) => x.cat === 'flylogg').open, true, 'begge lagret som åpne');
+  assert.equal(sheetOpen(m), 'flylogg', 'delen man står i');
+  const m2 = buildMenu({ part: 'flylogg', root: new URL('flylogg/', appRoot), appRoot, items, me, menus, folded: { flylogg: true } });
+  assert.equal(sheetOpen(m2), 'vaeret', 'ellers den første åpne');
+  assert.equal(sheetOpen(buildMenu({ part: 'flylogg', root: new URL('flylogg/', appRoot), appRoot, items, me, menus, folded: { flylogg: true, vaeret: true } })), null);
+  const css = readFileSync(new URL('../../public/shell/v1/shell.css', import.meta.url), 'utf8');
+  assert.match(css, /\.hn-sheet:not\(\[hidden\]\)[^}]*100dvh[^}]*safe-area-inset-top/, 'arket regnes fra den synlige flaten');
+});

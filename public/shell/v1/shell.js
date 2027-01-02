@@ -451,8 +451,18 @@ function healthDot(health) {
 
 /** Kategoriene: navnet med logo (lenke til delen), en knapp som folder sammen, og sidene. Foldingen huskes og gjelder
  * både sidemenyen og Mer. */
+/** Hvilken kategori som står åpen i Mer på mobil: bare én om gangen, så de andre ikke skyver den ut av arket.
+ *  Den man står i, hvis den er åpen, ellers den første åpne. */
+export function sheetOpen(sections) {
+  const open = sections.filter((s) => s.cat && s.open);
+  return (open.find((s) => s.current) || open[0])?.cat ?? null;
+}
+
 function renderCats(sections, cls, skip = new Set()) {
   const out = [];
+  // I Mer (mobil) er kategoriene et trekkspill: én åpen om gangen. Sidemenyen på PC følger det som er lagret.
+  const one = cls === 'hn-sheet';
+  const only = one ? sheetOpen(sections) : null;
   for (const s of sections) {
     if (!s.cat) continue;
     const sec = h('div', `${cls}-s hn-cat${s.current ? ' hn-cat-cur' : ''}`);
@@ -471,17 +481,27 @@ function renderCats(sections, cls, skip = new Set()) {
       const b = h('button', 'hn-cat-t'); b.type = 'button';
       b.setAttribute('aria-controls', id);
       const set = (open) => { body.hidden = !open; b.setAttribute('aria-expanded', String(open)); b.setAttribute('aria-label', `${open ? 'Skjul' : 'Vis'} sidene i ${s.head.text}`); b.title = open ? 'Skjul' : 'Vis'; };
-      set(s.open);
+      set(one ? s.cat === only : s.open);
       b.append(icon('pil', { cls: 'hn-cat-car' }));
       b.addEventListener('click', () => {
         const open = body.hidden;
         saveFolded(s.cat, !open);
+        if (one && open) {
+          // De andre i arket foldes sammen uten å lagres, så sidemenyen på PC beholder sitt
+          sec.parentElement?.querySelectorAll('.hn-cat .hn-cat-t[aria-expanded="true"]').forEach((x) => {
+            const bd = document.getElementById(x.getAttribute('aria-controls'));
+            if (bd) bd.hidden = true;
+            const nm = x.closest('.hn-cat')?.querySelector('.hn-cat-a .hn-l')?.textContent || '';
+            x.setAttribute('aria-expanded', 'false'); x.setAttribute('aria-label', `Vis sidene i ${nm}`); x.title = 'Vis';
+          });
+        }
         // Samme kategori i sidemenyen og i Mer følger med
         document.querySelectorAll(`.hn-cat[data-cat="${s.cat}"] .hn-cat-t`).forEach((x) => {
           const bd = document.getElementById(x.getAttribute('aria-controls'));
           if (bd) bd.hidden = !open;
           x.setAttribute('aria-expanded', String(open)); x.setAttribute('aria-label', `${open ? 'Skjul' : 'Vis'} sidene i ${s.head.text}`); x.title = open ? 'Skjul' : 'Vis';
         });
+        if (one && open) sec.scrollIntoView({ block: 'nearest' });
       });
       hd.append(b);
     }
@@ -536,7 +556,8 @@ function nav(el, opts) {
   if (me || pending) sheet.append(meCard(me, root, null, pending));
   const m = h('button', 'hn-bottom-a'); m.type = 'button'; m.setAttribute('aria-expanded', 'false'); m.setAttribute('aria-controls', 'hn-sheet');
   m.append(icon('mer'), h('span', null, 'Mer'));
-  m.addEventListener('click', () => { sheet.hidden = !sheet.hidden; m.setAttribute('aria-expanded', String(!sheet.hidden)); });
+  // Arket åpnes alltid fra toppen, så første del ikke står skjult over kanten
+  m.addEventListener('click', () => { sheet.hidden = !sheet.hidden; if (!sheet.hidden) sheet.scrollTop = 0; m.setAttribute('aria-expanded', String(!sheet.hidden)); });
   // Arket lukkes når man velger noe i det, og når adressen skifter (hash-ruter i delene)
   const close = () => { if (!sheet.hidden) { sheet.hidden = true; m.setAttribute('aria-expanded', 'false'); } };
   sheet.addEventListener('click', (e) => { if (e.target.closest('a[href]')) close(); });
